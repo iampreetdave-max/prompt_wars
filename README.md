@@ -6,6 +6,15 @@
 
 LabLoop is a virtual physics lab built around one habit: **predict, run, explain**. A student guesses the result before running an experiment, watches their pencil guess get overwritten in ink by the real result, then explains why in their own words. An AI lab partner (Google's Gemma 4 on Cloudflare Workers AI) reads that explanation next to the actual run data and answers like a good lab partner would. It says what was right, points at the number to look at again, asks one question, and suggests the next fair test. It never just hands over the answer.
 
+## Why it is different
+
+Most AI study tools explain the answer. LabLoop makes you commit to a guess first, then shows you exactly how wrong you were, then helps you work out why.
+
+1. **Your guess becomes a ghost in the experiment.** It appears as a see-through ball at the distance you predicted, a ghost pendulum swinging at the period you predicted, or a ghost needle on the ammeter. The gap to the real result is measured and labelled, for example "14.7 m too far (42%)". This is the predict, observe, explain loop from physics teaching, with the surprise made visible.
+2. **The AI judges your reasoning, and it cannot make up the physics.** The simulator computes every number, the model only reasons over those numbers, and every reply is checked before you see it. The prompts pass 9 of 9 cases on a labelled evaluation, including a prompt-injection attempt.
+3. **You can watch yourself learn.** The run log tracks how far off each guess was, for example "42% off → 17% off → spot on".
+4. **It is built for the three users the brief names.** Students predict first. Self-learners explore with live results. Teachers turn a goal into a checked activity, share it as one link, and can show the answer key.
+
 | Predict, then run | Explain, get feedback | Teacher mode |
 | --- | --- | --- |
 | ![The 60° run in ink over the faded 30° run, with the student's pencil guess at 60 m](docs/experiment.jpg) | ![AI feedback: Not there yet, what you got right, look again, think about](docs/feedback.jpg) | ![A generated activity on planet gravity with self-checked questions](docs/teacher-mode.jpg) |
