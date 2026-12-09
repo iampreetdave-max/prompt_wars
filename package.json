@@ -1,0 +1,21 @@
+{
+  "name": "labloop",
+  "version": "1.0.0",
+  "description": "LabLoop: a physics lab where students predict, run an experiment, and explain the result, with Gemini as a lab partner.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test",
+    "eval": "node scripts/eval.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@google/genai": "^3.8.0",
+    "express": "^5.3.0"
+  }
+}

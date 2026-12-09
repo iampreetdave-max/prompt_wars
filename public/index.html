@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LabLoop: learn physics by experimenting</title>
+  <meta name="description" content="A virtual physics lab. Predict what will happen, run the experiment, then explain the result with feedback from an AI lab partner.">
+  <meta name="theme-color" content="#1b2e55">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&family=Kalam:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#bench">Skip to the experiment</a>
+
+  <header class="top">
+    <a class="brand" href="/" aria-label="LabLoop home">
+      <svg class="brand-mark" viewBox="0 0 40 32" aria-hidden="true"><path d="M4 16c6-12 14-12 16 0s10 12 16 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+      LabLoop
+    </a>
+    <p class="tagline">Predict it. Run it. Explain it.</p>
+    <button type="button" class="btn btn-quiet" id="teacherOpen">Teacher mode</button>
+  </header>
+
+  <div class="layout">
+    <nav class="library" aria-labelledby="libraryTitle">
+      <h2 id="libraryTitle" class="library-title">Experiments</h2>
+      <div id="library"></div>
+    </nav>
+
+    <main class="bench" id="bench" tabindex="-1">
+      <div class="bench-head">
+        <h1 id="conceptTitle">Loading the lab…</h1>
+        <p id="conceptSummary" class="summary"></p>
+        <p id="conceptMeta" class="meta"></p>
+      </div>
+
+      <figure class="stage">
+        <canvas id="stage" role="img" aria-label="Experiment view"></canvas>
+        <figcaption id="caption" class="caption" aria-live="polite"></figcaption>
+      </figure>
+
+      <dl class="readouts" id="readouts" aria-label="Results of the last run"></dl>
+
+      <form class="controls" id="controls" aria-labelledby="controlsTitle">
+        <h2 id="controlsTitle" class="visually-hidden">Experiment settings</h2>
+        <div id="params" class="params"></div>
+
+        <div class="predict">
+          <div class="step-tag" aria-hidden="true">1</div>
+          <div class="predict-body">
+            <label for="prediction" id="predictionLabel" class="predict-q">Your prediction</label>
+            <div class="predict-row">
+              <input type="number" id="prediction" inputmode="decimal" step="any" min="0" aria-describedby="predictHelp">
+              <span id="predictionUnit" class="unit"></span>
+            </div>
+            <p id="predictHelp" class="help">Guess before you run. A rough guess is fine.</p>
+            <label class="check"><input type="checkbox" id="challenge" checked> Challenge mode: always predict first</label>
+          </div>
+        </div>
+
+        <div class="run-row">
+          <div class="step-tag" aria-hidden="true">2</div>
+          <button type="submit" class="btn btn-ink" id="runBtn">Run experiment</button>
+          <button type="button" class="btn btn-quiet" id="clearRuns">Clear runs</button>
+        </div>
+        <p id="runMessage" class="message" role="status"></p>
+      </form>
+    </main>
+
+    <aside class="notebook" aria-label="Lab notebook">
+      <section class="page" id="activity" aria-labelledby="activityTitle">
+        <p id="activityFrom" class="from" hidden>Activity from your teacher</p>
+        <h2 id="activityTitle"></h2>
+        <p id="activityGoal" class="goal"></p>
+        <ol id="activitySteps" class="steps"></ol>
+      </section>
+
+      <section class="page" aria-labelledby="explainTitle">
+        <h2 id="explainTitle"><span class="step-tag" aria-hidden="true">3</span> Explain what happened</h2>
+        <form id="explainForm">
+          <label for="explanation" class="help">In your own words: why did the result come out that way?</label>
+          <textarea id="explanation" rows="4" maxlength="600" required></textarea>
+          <button type="submit" class="btn btn-ink" id="explainBtn">Check my explanation</button>
+        </form>
+        <div id="feedback" class="feedback" aria-live="polite"></div>
+      </section>
+
+      <section class="page" aria-labelledby="partnerTitle">
+        <h2 id="partnerTitle">Lab partner</h2>
+        <p class="help">Stuck? Ask for a hint. Each one gives a little more away.</p>
+        <button type="button" class="btn btn-quiet" id="hintBtn">Give me a hint</button>
+        <ol id="chat" class="chat" aria-live="polite"></ol>
+        <form id="askForm" class="ask">
+          <label for="question" class="visually-hidden">Ask your lab partner about this experiment</label>
+          <input id="question" type="text" maxlength="400" placeholder="Ask about this experiment" autocomplete="off" required>
+          <button type="submit" class="btn btn-quiet" id="askBtn">Ask</button>
+        </form>
+      </section>
+
+      <section class="page" aria-labelledby="runsTitle">
+        <h2 id="runsTitle">Your runs</h2>
+        <div class="table-wrap">
+          <table id="runsTable">
+            <caption class="visually-hidden">Each run with its settings, your prediction and the result</caption>
+            <thead><tr><th scope="col">Run</th><th scope="col">Settings</th><th scope="col">Guess</th><th scope="col">Result</th><th scope="col">Off by</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p id="runsEmpty" class="help">No runs yet. Your results will be logged here.</p>
+      </section>
+
+      <section class="page" aria-labelledby="quizTitle">
+        <h2 id="quizTitle">Check your understanding</h2>
+        <form id="quizForm"></form>
+        <p id="quizScore" class="message" role="status"></p>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="foot">
+    <p>What you type in the notebook is sent to Google Gemini to write feedback. LabLoop does not store it. Your progress is saved only in this browser.</p>
+    <button type="button" class="btn btn-link" id="resetProgress">Reset my progress</button>
+  </footer>
+
+  <dialog id="teacher" aria-labelledby="teacherTitle">
+    <form method="dialog" class="dialog-close"><button class="btn btn-link" aria-label="Close teacher mode">Close</button></form>
+    <h2 id="teacherTitle">Create an activity for your class</h2>
+    <p class="help">Describe what students should discover. LabLoop writes the steps and questions, checks them against the simulator, and gives you a link to share.</p>
+    <form id="teacherForm" class="teacher-form">
+      <label for="tConcept">Experiment</label>
+      <select id="tConcept"></select>
+      <label for="tGoal">Learning goal</label>
+      <textarea id="tGoal" rows="3" maxlength="300" required placeholder="For example: show that a heavier bob does not change the swing time"></textarea>
+      <label for="tLevel">Class level</label>
+      <select id="tLevel"><option>Middle school</option><option selected>High school</option><option>College</option></select>
+      <button type="submit" class="btn btn-ink" id="tCreate">Create activity</button>
+    </form>
+    <p id="tStatus" class="message" role="status"></p>
+    <div id="tPreview" class="preview" hidden>
+      <h3 id="tTitle"></h3>
+      <p id="tGoalOut" class="goal"></p>
+      <ol id="tSteps" class="steps"></ol>
+      <h4>Questions</h4>
+      <ol id="tQuiz" class="tquiz"></ol>
+      <div class="row">
+        <button type="button" class="btn btn-ink" id="tCopy">Copy student link</button>
+        <button type="button" class="btn btn-quiet" id="tOpen">Open it here</button>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
