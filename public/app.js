@@ -860,29 +860,16 @@ async function askPartner(body, btn, label, youSaid) {
   }
 }
 
-// ---------- roles: the three users the challenge names ----------
+// ---------- teacher tools: one button, no separate mode ----------
 
-const ROLE_KEY = 'labloop.role.v1';
-const ROLE_NOTES = {
-  student: 'Student: predict before every run, then explain what happened.',
-  self: 'Self-learner: results change live as you move the sliders. Tick challenge mode to test yourself.',
-  teacher: 'Teacher: build an activity for your class, share it, or show the answer key.',
-};
-function role() { return document.querySelector('input[name="role"]:checked')?.value ?? 'student'; }
-function showKey() { return role() === 'teacher' && $('answerKey').checked; }
+function showKey() { return !$('teacherTools').hidden && $('answerKey').checked; }
 
-function applyRole(r, { announce = true } = {}) {
-  const input = document.querySelector(`input[name="role"][value="${r}"]`);
-  if (!input) return;
-  input.checked = true;
-  $('teacherTools').hidden = r !== 'teacher';
-  const wasLive = live();
-  if (r === 'self') $('challenge').checked = false;
-  if (r === 'student') $('challenge').checked = true;
-  try { localStorage.setItem(ROLE_KEY, r); } catch { /* storage blocked */ }
+function toggleTeacherTools() {
+  const open = $('teacherTools').hidden;
+  $('teacherTools').hidden = !open;
+  $('teacherToggle').setAttribute('aria-expanded', String(open));
   renderQuiz();
-  if (live() !== wasLive) onInputsChanged(); // only redraw when the mode really changed
-  if (announce) say('runMessage', ROLE_NOTES[r]);
+  if (open) reveal($('teacherTools'));
 }
 
 // ---------- notebook: knowledge check ----------
@@ -1021,7 +1008,7 @@ $('shareCurrent').addEventListener('click', async () => {
     say('ttStatus', `Copy this link: ${url}`);
   }
 });
-for (const input of document.querySelectorAll('input[name="role"]')) input.addEventListener('change', () => applyRole(input.value));
+$('teacherToggle').addEventListener('click', toggleTeacherTools);
 $('teacherForm').addEventListener('submit', createActivity);
 $('tCopy').addEventListener('click', copyLink);
 $('tOpen').addEventListener('click', openDraft);
@@ -1049,6 +1036,3 @@ init3D();
 document.fonts?.ready.then(() => { if (!anim) drawRest(); });
 
 if (!loadFromHash()) selectConcept(CONCEPTS[0].id);
-let savedRole = 'student';
-try { savedRole = localStorage.getItem(ROLE_KEY) || 'student'; } catch { /* storage blocked: default role */ }
-applyRole(savedRole, { announce: false });

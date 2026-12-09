@@ -13,7 +13,7 @@ Most AI study tools explain the answer. LabLoop makes you commit to a guess firs
 1. **Your guess becomes a ghost in the experiment.** It appears as a see-through ball at the distance you predicted, a ghost pendulum swinging at the period you predicted, or a ghost needle on the ammeter. The gap to the real result is measured and labelled, for example "14.7 m too far (42%)". This is the predict, observe, explain loop from physics teaching, with the surprise made visible.
 2. **The AI judges your reasoning, and it cannot make up the physics.** The simulator computes every number, the model only reasons over those numbers, and every reply is checked before you see it. The prompts pass 9 of 9 cases on a labelled evaluation, including a prompt-injection attempt.
 3. **You can watch yourself learn.** The run log tracks how far off each guess was, for example "42% off → 17% off → spot on".
-4. **It is built for the three users the brief names.** Students predict first. Self-learners explore with live results. Teachers turn a goal into a checked activity, share it as one link, and can show the answer key.
+4. **Teachers get it in one click.** The "For teachers" button turns a learning goal into a checked activity, shares it as one link (no accounts), and can show the answer key. Self-learners switch off challenge mode to see results change live as they move the sliders.
 
 | Predict, then run | Explain, get feedback | Teacher mode |
 | --- | --- | --- |
