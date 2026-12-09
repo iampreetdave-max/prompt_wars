@@ -6,7 +6,7 @@
 
 ![The 60° launch lands at 35.3 m. The student's guess, a see-through ghost ball at 50 m, sits past it with a red "14.7 m too far (42%)" gap. The settings panel beside it has a protractor, a rocket speed slider and planet cards.](docs/experiment.jpeg)
 
-![The lab notebook: the student's handwritten explanation on lined paper, and the AI lab partner's reply "Not there yet", crediting what they noticed and pointing at the flight times.](docs/notebook.jpeg)
+![The Explain tab of the lab notebook: the student's handwritten explanation on lined paper on the left, and the AI lab partner's feedback on the right, crediting what they noticed, pointing at the two flight times and suggesting the next fair test.](docs/notebook.jpeg)
 
 ## Who it is for
 

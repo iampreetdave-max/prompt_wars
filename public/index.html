@@ -105,68 +105,85 @@
     </main>
 
     <aside class="notebook" id="notebook" aria-label="Lab notebook">
-      <nav class="nb-nav" aria-label="Notebook sections">
-        <a href="#activity" class="active">Guide</a>
-        <a href="#explainSec">Explain</a>
-        <a href="#partnerSec">Partner</a>
-        <a href="#runsSec">Runs</a>
-        <a href="#quizSec">Quiz</a>
-      </nav>
+      <div class="nb-nav">
+        <h2 class="nb-title">Lab notebook</h2>
+        <div class="nb-tabs" role="tablist" aria-label="Notebook sections">
+          <button type="button" role="tab" id="tab-activity" aria-controls="activity" aria-selected="true">Guide</button>
+          <button type="button" role="tab" id="tab-explainSec" aria-controls="explainSec" aria-selected="false" tabindex="-1">Explain</button>
+          <button type="button" role="tab" id="tab-partnerSec" aria-controls="partnerSec" aria-selected="false" tabindex="-1">Partner</button>
+          <button type="button" role="tab" id="tab-runsSec" aria-controls="runsSec" aria-selected="false" tabindex="-1">Runs</button>
+          <button type="button" role="tab" id="tab-quizSec" aria-controls="quizSec" aria-selected="false" tabindex="-1">Quiz</button>
+        </div>
+      </div>
 
       <section class="page teacher-tools" id="teacherTools" aria-labelledby="ttTitle" hidden>
-        <h2 id="ttTitle">Teacher tools</h2>
-        <p class="help">Turn a learning goal into a guided activity with checked questions, then share one link with your class. No accounts needed.</p>
-        <div class="row">
-          <button type="button" class="btn btn-ink" id="teacherOpen">Create an activity</button>
-          <button type="button" class="btn btn-quiet" id="shareCurrent">Copy link to this activity</button>
+        <div class="split">
+          <div>
+            <h2 id="ttTitle">Teacher tools</h2>
+            <p class="help">Turn a learning goal into a guided activity with checked questions, then share one link with your class. No accounts needed.</p>
+          </div>
+          <div>
+            <div class="row">
+              <button type="button" class="btn btn-ink" id="teacherOpen">Create an activity</button>
+              <button type="button" class="btn btn-quiet" id="shareCurrent">Copy link to this activity</button>
+            </div>
+            <label class="check"><input type="checkbox" id="answerKey"> Show the answer key under each quiz question</label>
+            <p id="ttStatus" class="message" role="status"></p>
+          </div>
         </div>
-        <label class="check"><input type="checkbox" id="answerKey"> Show the answer key under each question</label>
-        <p id="ttStatus" class="message" role="status"></p>
       </section>
 
-      <section class="page" id="activity" aria-labelledby="activityTitle">
+      <section class="page panel" id="activity" role="tabpanel" aria-labelledby="tab-activity">
         <p id="activityFrom" class="from" hidden>Activity from your teacher</p>
         <h2 id="activityTitle"></h2>
         <p id="activityGoal" class="goal"></p>
         <ol id="activitySteps" class="steps"></ol>
       </section>
 
-      <section class="page" id="explainSec" aria-labelledby="explainTitle">
-        <h2 id="explainTitle"><span class="step-tag" aria-hidden="true">3</span> Explain what happened</h2>
-        <form id="explainForm">
-          <label for="explanation" class="help">In your own words: why did the result come out that way?</label>
-          <textarea id="explanation" rows="4" maxlength="600" required></textarea>
-          <button type="submit" class="btn btn-ink" id="explainBtn">Check my explanation</button>
-        </form>
-        <div id="feedback" class="feedback" aria-live="polite"></div>
+      <section class="page panel" id="explainSec" role="tabpanel" aria-labelledby="tab-explainSec" hidden>
+        <div class="split">
+          <div>
+            <h2 id="explainTitle"><span class="step-tag" aria-hidden="true">3</span> Explain what happened</h2>
+            <form id="explainForm">
+              <label for="explanation" class="help">In your own words: why did the result come out that way?</label>
+              <textarea id="explanation" rows="4" maxlength="600" required></textarea>
+              <button type="submit" class="btn btn-ink" id="explainBtn">Check my explanation</button>
+            </form>
+          </div>
+          <div id="feedback" class="feedback" aria-live="polite"></div>
+        </div>
       </section>
 
-      <section class="page" id="partnerSec" aria-labelledby="partnerTitle">
-        <h2 id="partnerTitle">Lab partner</h2>
-        <p class="help">Stuck? Ask for a hint. Each one gives a little more away.</p>
-        <button type="button" class="btn btn-quiet" id="hintBtn">Give me a hint</button>
-        <ol id="chat" class="chat" aria-live="polite"></ol>
-        <form id="askForm" class="ask">
-          <label for="question" class="visually-hidden">Ask your lab partner about this experiment</label>
-          <input id="question" type="text" maxlength="400" placeholder="Ask about this experiment" autocomplete="off" required>
-          <button type="submit" class="btn btn-quiet" id="askBtn">Ask</button>
-        </form>
+      <section class="page panel" id="partnerSec" role="tabpanel" aria-labelledby="tab-partnerSec" hidden>
+        <div class="split">
+          <div>
+            <h2 id="partnerTitle">Lab partner</h2>
+            <p class="help">Stuck? Ask for a hint. Each one gives a little more away. Or ask your own question about the experiment.</p>
+            <button type="button" class="btn btn-quiet" id="hintBtn">Give me a hint</button>
+            <form id="askForm" class="ask">
+              <label for="question" class="visually-hidden">Ask your lab partner about this experiment</label>
+              <input id="question" type="text" maxlength="400" placeholder="Ask about this experiment" autocomplete="off" required>
+              <button type="submit" class="btn btn-quiet" id="askBtn">Ask</button>
+            </form>
+          </div>
+          <ol id="chat" class="chat" aria-live="polite"></ol>
+        </div>
       </section>
 
-      <section class="page" id="runsSec" aria-labelledby="runsTitle">
+      <section class="page panel" id="runsSec" role="tabpanel" aria-labelledby="tab-runsSec" hidden>
         <h2 id="runsTitle">Your runs</h2>
+        <p id="trend" class="trend" hidden></p>
         <div class="table-wrap">
           <table id="runsTable">
             <caption class="visually-hidden">Each run with its settings, your prediction and the result</caption>
-            <thead><tr><th scope="col">Run</th><th scope="col">Settings</th><th scope="col">Guess</th><th scope="col">Result</th><th scope="col">Off by</th></tr></thead>
+            <thead><tr><th scope="col">Run</th><th scope="col">Settings</th><th scope="col">Your guess</th><th scope="col">Result</th><th scope="col">How close</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
-        <p id="runsEmpty" class="help">No runs yet. Your results will be logged here.</p>
-        <p id="trend" class="trend" hidden></p>
+        <p id="runsEmpty" class="help">No runs yet. Every run you make is logged here, with how close your guess was.</p>
       </section>
 
-      <section class="page" id="quizSec" aria-labelledby="quizTitle">
+      <section class="page panel" id="quizSec" role="tabpanel" aria-labelledby="tab-quizSec" hidden>
         <h2 id="quizTitle">Check your understanding</h2>
         <form id="quizForm"></form>
         <p id="quizScore" class="message" role="status"></p>

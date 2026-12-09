@@ -672,6 +672,9 @@ export function createStage3D(canvas) {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    // Keep the scene's full width in view: in a taller-than-16:9 box, widen the vertical field of view instead of cropping the sides.
+    const wide = 16 / 9;
+    camera.fov = camera.aspect >= wide ? 38 : (2 * Math.atan(Math.tan((19 * Math.PI) / 180) * (wide / camera.aspect)) * 180) / Math.PI;
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
   }

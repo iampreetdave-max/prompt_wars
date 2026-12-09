@@ -111,10 +111,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* ---------- layout: the bench (experiment beside its settings) on top, the notebook below ---------- */
 .layout { padding: 1rem clamp(1rem, 2.5vw, 1.75rem) 2rem; max-width: 1500px; margin: 0 auto; }
 .bench-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 440px); gap: 1.25rem; }
-.stage-col { min-width: 0; }
-/* the settings panel takes the experiment's height and scrolls inside it if it ever needs more */
-.controls-col { position: relative; min-height: 420px; }
-.controls-col .controls { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+/* the settings always show in full; the experiment stretches to the same height, so nothing scrolls inside a panel */
+.stage-col { min-width: 0; display: flex; flex-direction: column; }
+.stage { flex: 1; display: flex; flex-direction: column; }
+.stage-frame { flex: 1; min-height: clamp(320px, calc(100vh - 300px), 620px); }
+.controls-col .controls { height: 100%; }
 
 /* ---------- bench ---------- */
 .bench { min-width: 0; outline: none; }
@@ -126,7 +127,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .stage { margin: 0; }
 .stage-frame { position: relative; }
 #stage, #stage3d {
-  display: block; width: 100%; height: clamp(340px, calc(100vh - 250px), 640px);
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
   border: 2px solid var(--ink); border-radius: var(--r-md); background: var(--page);
 }
 #stage3d { cursor: grab; touch-action: none; overscroll-behavior: contain; }
@@ -252,21 +253,42 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @keyframes pop { 0% { transform: scale(.92); } 60% { transform: scale(1.06); } 100% { transform: none; } }
 
 /* ---------- notebook: full width under the bench, cards side by side ---------- */
-.notebook {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
-  gap: 1.25rem; align-items: start; margin-top: 1.75rem; min-width: 0;
-}
+/* one wide panel at a time, chosen with tabs; panels lay their content out side by side */
+.notebook { margin-top: 1.75rem; min-width: 0; display: grid; gap: 1rem; }
 .nb-nav {
-  grid-column: 1 / -1; position: sticky; top: var(--top-h); z-index: 4; display: flex; flex-wrap: wrap; gap: .35rem;
+  position: sticky; top: var(--top-h); z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem;
   padding: .6rem 0; background: var(--paper); border-bottom: 1px solid var(--line);
 }
-.nb-nav::before { content: 'Lab notebook'; font-weight: 700; margin-right: .6rem; align-self: center; }
-.nb-nav a {
-  padding: .28rem .75rem; border-radius: 999px; border: 1.5px solid var(--line); background: var(--page);
-  color: var(--ink); text-decoration: none; font-size: .85rem; font-weight: 600;
+.nb-title { font-size: 1.1rem; }
+.nb-tabs { display: flex; flex-wrap: wrap; gap: .35rem; }
+.nb-tabs [role="tab"] {
+  min-height: 36px; padding: .25rem 1rem; border-radius: 999px; border: 1.5px solid var(--line); background: var(--page);
+  font-weight: 600; font-size: .9rem; cursor: pointer; transition: background-color .15s ease, color .15s ease, border-color .15s ease;
 }
-.nb-nav a:hover { border-color: var(--ink); }
-.nb-nav a.active { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.nb-tabs [role="tab"]:hover { border-color: var(--ink); }
+.nb-tabs [role="tab"][aria-selected="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.nb-tabs [role="tab"].nudge { animation: nudge 1.1s ease-in-out 2; }
+@keyframes nudge { 50% { box-shadow: 0 0 0 6px var(--marker); } }
+.panel { animation: settle .2s ease-out; }
+
+/* two columns inside a panel: what you do on the left, what comes back on the right */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 2.5rem; align-items: start; }
+
+/* guide steps as a row of cards */
+.steps { list-style: none; padding: 0; counter-reset: step; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); column-gap: 1.25rem; }
+.steps li { counter-increment: step; box-shadow: inset 0 0 0 1px var(--line); border-radius: var(--r-sm); background: rgba(251, 252, 247, .6); }
+.steps li::before { content: 'Step ' counter(step); display: block; font-weight: 700; color: var(--graphite); font-size: .85rem; }
+.steps li.current { box-shadow: inset 0 0 0 2px var(--ink); }
+
+/* quiz questions side by side */
+#quizForm { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); column-gap: 2.25rem; }
+#quizForm > button, #quizForm > p { grid-column: 1 / -1; justify-self: start; }
+
+/* empty panels say what will appear there */
+.page .feedback:empty { display: block; border-left-color: var(--line); }
+.page .feedback:empty::before { content: 'Your lab partner\2019s feedback appears here after you check your explanation.'; color: var(--graphite); font-family: var(--hand); font-size: 1.05rem; }
+.page .chat:empty::before { content: 'Hints and answers appear here.'; color: var(--graphite); font-family: var(--hand); font-size: 1.05rem; }
+.teacher-tools .check { display: flex; }
 .page {
   position: relative; padding: 1.1rem 1.1rem 1.2rem 2.6rem; scroll-margin-top: calc(var(--top-h) + 4rem);
   background-color: var(--page);
@@ -355,8 +377,8 @@ dialog::backdrop { background: rgba(27, 46, 85, .4); }
 /* ---------- smaller screens: one column, normal page scroll ---------- */
 @media (max-width: 960px) {
   .bench-row { grid-template-columns: minmax(0, 1fr); }
-  .controls-col { min-height: 0; }
-  .controls-col .controls { position: static; overflow: visible; }
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .controls-col .controls { height: auto; }
   .controls .chips.with-icons { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
 }
 @media (max-width: 640px) {
@@ -444,3 +466,9 @@ dialog::backdrop { background: rgba(27, 46, 85, .4); }
   height: calc(var(--rhythm) * 4); min-height: 0; padding: 0 .7rem; resize: none;
   border: 0; box-shadow: inset 0 0 0 1px var(--ink); background-position: 0 -5px;
 }
+
+/* wide-panel layouts, placed after the rhythm rules so their gaps win (row gaps stay whole lines) */
+.page .steps { padding: 0; column-gap: 1.25rem; row-gap: var(--rhythm); }
+.page .steps li { padding: 0 .8rem; }
+.page #quizForm { column-gap: 2.25rem; row-gap: var(--rhythm); }
+.page .split { column-gap: 2.5rem; }

@@ -346,6 +346,7 @@ function runExperiment(e) {
     : gap.spotOn ? 'Spot on! Your guess was within 10%. Can you explain why it works?'
       : `Your guess was ${gap.text} (${gap.pct} off). Now explain what happened in the notebook.`);
   $('runMessage').classList.toggle('spot-on', Boolean(gap?.spotOn));
+  showTab('explainSec', { nudge: true }); // the next step of the loop
   replay(run);
 }
 
@@ -387,7 +388,7 @@ function renderRuns() {
     $('trend').replaceChildren(
       h('span', { class: 'label', text: 'Your guesses: ' }),
       gaps.map((g) => (g.spotOn ? 'spot on' : `${g.pct} off`)).join(' → '),
-      last < first ? h('b', { class: 'better', text: ' Getting closer.' }) : null);
+      ...(last < first ? [h('b', { class: 'better', text: ' Getting closer.' })] : [])); // replaceChildren would print a null
   }
 }
 
@@ -1024,6 +1025,17 @@ $('shareCurrent').addEventListener('click', async () => {
 });
 $('teacherToggle').addEventListener('click', toggleTeacherTools);
 
+/** Show one notebook panel. `nudge` makes the tab glow briefly so the student notices the next step. */
+function showTab(id, { nudge = false } = {}) {
+  for (const tab of document.querySelectorAll('.nb-tabs [role="tab"]')) {
+    const on = tab.getAttribute('aria-controls') === id;
+    tab.setAttribute('aria-selected', String(on));
+    tab.tabIndex = on ? 0 : -1;
+    tab.classList.toggle('nudge', on && nudge);
+    $(tab.getAttribute('aria-controls')).hidden = !on;
+  }
+}
+
 // ---------- show how dragging the 3D view works ----------
 let dragDemoTimer = 0;
 function playDragDemo() {
@@ -1043,7 +1055,7 @@ const TOUR = [
   { target: '#params', title: 'Set it up', text: 'Drag the protractor to aim, slide the rocket for speed, and pick a planet.' },
   { target: '.predict', title: 'Guess first', text: 'Your guess becomes a see-through ghost in the experiment, and the gap to the real result is measured for you.' },
   { target: '#runBtn', title: 'Run it', text: 'Watch the real result land next to your guess. Replay any run.' },
-  { target: '#explainSec', title: 'Explain it', text: 'Say why in your own words. The AI lab partner checks your reasoning against the real numbers and asks you a question. It never just hands you the answer.' },
+  { target: '#explainSec', before: () => showTab('explainSec'), title: 'Explain it', text: 'Say why in your own words. The AI lab partner checks your reasoning against the real numbers and asks you a question. It never just hands you the answer.' },
   { target: '#menuBtn', title: 'More experiments', text: 'A pendulum and an electric circuit are here too, with your progress and what is coming next.' },
   { target: '#teacherToggle', title: 'For teachers', text: 'Turn a learning goal into a checked activity and share it with one link. No accounts needed.' },
 ];
@@ -1073,6 +1085,7 @@ function showStep(i) {
   $('tourNext').textContent = i === TOUR.length - 1 ? 'Finish' : 'Next';
   tourSpot.hidden = false;
   tourCard.hidden = false;
+  step.before?.();
   document.querySelector(step.target).scrollIntoView({ block: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
   placeTour();
   setTimeout(placeTour, 400); // again once a smooth scroll has settled
@@ -1124,34 +1137,19 @@ drawer.addEventListener('click', (e) => {
   if (e.target === drawer && (e.clientX > r.right || e.clientX < r.left || e.clientY < r.top || e.clientY > r.bottom)) closeMenu();
 });
 
-// ---------- notebook quick links: smooth jump, and highlight the section in view ----------
-const notebook = $('notebook');
-const navLinks = [...document.querySelectorAll('.nb-nav a')];
-for (const a of navLinks) {
-  a.addEventListener('click', (e) => {
+// ---------- notebook tabs: one wide panel at a time (ARIA tabs, arrow keys move between them) ----------
+const tabs = [...document.querySelectorAll('.nb-tabs [role="tab"]')];
+for (const tab of tabs) {
+  tab.addEventListener('click', () => showTab(tab.getAttribute('aria-controls')));
+  tab.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
     e.preventDefault();
-    $(a.hash.slice(1)).scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+    const next = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length];
+    showTab(next.getAttribute('aria-controls'));
+    next.focus();
   });
 }
-function spy() {
-  const line = document.querySelector('.nb-nav').getBoundingClientRect().bottom + 12;
-  let current = navLinks[0];
-  // cards sit side by side: take the lowest row that has reached the line, and its first (leftmost) card
-  let bestTop = -Infinity;
-  for (const a of navLinks) {
-    const top = $(a.hash.slice(1)).getBoundingClientRect().top;
-    if (top <= line && top > bestTop + 2) { current = a; bestTop = top; }
-  }
-  // the last sections may never reach the top: at the very end, the last link wins
-  const own = notebook.scrollHeight > notebook.clientHeight + 4;
-  const atEnd = own
-    ? notebook.scrollTop + notebook.clientHeight >= notebook.scrollHeight - 4
-    : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-  if (atEnd && (own || window.scrollY > 0)) current = navLinks.at(-1);
-  for (const a of navLinks) a.classList.toggle('active', a === current);
-}
-notebook.addEventListener('scroll', spy, { passive: true });
-window.addEventListener('scroll', spy, { passive: true });
 $('teacherForm').addEventListener('submit', createActivity);
 $('tCopy').addEventListener('click', copyLink);
 $('tOpen').addEventListener('click', openDraft);
