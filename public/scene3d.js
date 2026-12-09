@@ -502,7 +502,7 @@ const circuit = {
       light.position.set(c.x, 1.05, c.z);
       group.add(light);
       const name1 = label(`${name}: ${ohms} Ω`, { size: 0.36 });
-      const side = c.x > 2 ? -1.35 : 1.35; // labels on whichever side has room
+      const side = !series && name === 'A' ? -1.35 : 1.35; // in parallel the bulbs sit side by side: A's label goes left
       name1.position.set(c.x + side, 1.35, c.z);
       group.add(name1);
       if (amps != null) {
@@ -606,7 +606,7 @@ function drawMeter(ctx, amps, guess, gap) {
   if (guess != null) { ctx.font = '400 46px Kalam, cursive'; ctx.fillStyle = GRAPHITE; ctx.fillText(`your guess ${formatNumber(guess)} A`, 24, H - 24); }
   if (gap) {
     ctx.textAlign = 'right'; ctx.font = '700 46px Lexend, sans-serif'; ctx.fillStyle = gap.spotOn ? GOOD : RED;
-    ctx.fillText(gap.spotOn ? 'spot on!' : gap.text, W - 24, H - 24);
+    ctx.fillText(gap.spotOn ? 'spot on!' : gap.text, W - 24, H - 84); // beside the reading, clear of the guess line
   }
   ctx.textAlign = 'left';
 }
@@ -624,23 +624,21 @@ export function createStage3D(canvas) {
   const scene = new Scene();
   const camera = new PerspectiveCamera(38, 16 / 9, 0.1, 200);
   const controls = new OrbitControls(camera, canvas);
-  controls.enableZoom = false; // keep the page scroll wheel for the page
+  // Full 360° turning; the wheel zooms the view (and so never scrolls the page underneath it).
   controls.enablePan = false;
-  // turn, don't spin: about 35° either side of the front view keeps labels readable
-  controls.minAzimuthAngle = -0.6;
-  controls.maxAzimuthAngle = 0.6;
-  controls.rotateSpeed = 0.5;
+  controls.rotateSpeed = 0.8;
+  controls.zoomSpeed = 0.8;
+  controls.minPolarAngle = 0.15; // almost straight down
+  controls.maxPolarAngle = 1.5; // never below the ground
   controls.addEventListener('change', () => renderer.render(scene, camera));
   // double-click puts the camera back where it started
   canvas.addEventListener('dblclick', () => { if (shown.id) { aim(VIEWS[shown.id]); renderer.render(scene, camera); } });
   const aim = (view) => {
     camera.position.set(...view.camera.pos);
     controls.target.set(...view.camera.target);
-    // tilt only a little around each view's own starting angle, so the scene never flips to a confusing map view
-    const offset = new Vector3(...view.camera.pos).sub(controls.target);
-    const polar = Math.acos(offset.y / offset.length());
-    controls.minPolarAngle = Math.max(0.3, polar - 0.3);
-    controls.maxPolarAngle = Math.min(1.5, polar + 0.15);
+    const distance = camera.position.distanceTo(controls.target);
+    controls.minDistance = distance * 0.4; // zoom in to see detail, out to see the whole scene
+    controls.maxDistance = distance * 1.8;
     controls.update();
   };
 

@@ -1039,7 +1039,7 @@ $('dragHint').addEventListener('click', playDragDemo);
 const TOUR_KEY = 'labloop.tour.v1';
 const TOUR = [
   { target: '.bench-head', title: 'Welcome to LabLoop', text: 'A physics lab where you guess first, run the experiment, then explain what happened. This tour takes 30 seconds.' },
-  { target: '.stage-frame', title: 'Your experiment, in 3D', text: 'Drag to turn the view and double-click to reset it. "Diagram" switches to a flat drawing.', show: playDragDemo },
+  { target: '.stage-frame', title: 'Your experiment, in 3D', text: 'Drag to turn it all the way round, scroll to zoom, and double-click to reset. "Diagram" switches to a flat drawing.', show: playDragDemo },
   { target: '#params', title: 'Set it up', text: 'Drag the protractor to aim, slide the rocket for speed, and pick a planet.' },
   { target: '.predict', title: 'Guess first', text: 'Your guess becomes a see-through ghost in the experiment, and the gap to the real result is measured for you.' },
   { target: '#runBtn', title: 'Run it', text: 'Watch the real result land next to your guess. Replay any run.' },
