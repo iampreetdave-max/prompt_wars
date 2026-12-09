@@ -73,6 +73,8 @@ export const BOUNCE_SECONDS = 0.9;
 
 // ---------- projectile ----------
 
+let projectileFit = null; // metres shown across the view; kept between settings changes
+
 const projectile = {
   camera: { pos: [3.9, 3.3, 10.8], target: [4.6, 1.7, 0] },
   key: (f) => JSON.stringify([f.current ? f.current.inputs : f.inputs, f.runs.length, Boolean(f.current), f.prediction]),
@@ -82,7 +84,15 @@ const projectile = {
     const look = PLANETS[setup.gravity];
     const shown = runs.slice(-4).filter((r) => r !== current);
     const all = current ? [...shown, current] : shown;
-    const maxX = Math.max(10, setup.speed ** 2 / g, prediction ?? 0, ...all.map((r) => r.outputs.range));
+    // The zoom holds still while you change settings and re-fits when a run is shown, so switching
+    // planets never makes the tower jump. It only zooms out early to keep your guess or a raised launcher in view.
+    const tallest = Math.max(setup.height, ...all.map((r) => r.outputs.maxHeight));
+    if (current || projectileFit == null) {
+      projectileFit = Math.max(10, prediction ?? 0, 1.9 * tallest, ...all.map((r) => r.outputs.range), current ? 0 : setup.speed ** 2 / g);
+    } else {
+      projectileFit = Math.max(projectileFit, (prediction ?? 0) * 1.05, 1.9 * setup.height);
+    }
+    const maxX = projectileFit;
     const k = 10 / (maxX * 1.05); // world units per metre
     const group = new Group();
 

@@ -511,14 +511,24 @@ function graphPaper(step, ox = 0, oy = 0) {
   for (let j = j0; j <= j1; j++) { ctx.strokeStyle = j % 5 === 0 ? C.gridMajor : C.grid; line(0, oy - j * step, W, oy - j * step); }
 }
 
+let fit2d = null; // metres shown across and up the diagram; kept between settings changes
 function drawProjectile({ inputs, runs, current, t, prediction }) {
   const pad = { l: 48, r: 26, t: 26, b: 42 };
   const shown = runs.slice(-4);
   const all = current && !shown.includes(current) ? [...shown, current] : shown;
   const setup = current ? current.inputs : inputs;
   const g = GRAVITY[setup.gravity];
-  const maxX = Math.max(10, setup.speed ** 2 / g, prediction ?? 0, ...all.map((r) => r.outputs.range));
-  const maxY = Math.max(4, setup.height + 1, ...all.map((r) => r.outputs.maxHeight));
+  // Same rule as the 3D view: the zoom holds while settings change and re-fits on a run.
+  if (current || !fit2d) {
+    fit2d = {
+      x: Math.max(10, prediction ?? 0, ...all.map((r) => r.outputs.range), current ? 0 : setup.speed ** 2 / g),
+      y: Math.max(4, setup.height + 1, ...all.map((r) => r.outputs.maxHeight)),
+    };
+  } else {
+    fit2d = { x: Math.max(fit2d.x, (prediction ?? 0) * 1.05), y: Math.max(fit2d.y, setup.height + 1) };
+  }
+  const maxX = fit2d.x;
+  const maxY = fit2d.y;
   const s = Math.min((W - pad.l - pad.r) / (maxX * 1.06), (H - pad.t - pad.b) / (maxY * 1.12));
   const X = (x) => pad.l + x * s;
   const Y = (y) => H - pad.b - y * s;
