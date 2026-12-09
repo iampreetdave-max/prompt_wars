@@ -1,48 +1,46 @@
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createApp } from '../server.js';
-import { quote, feedbackPrompt } from '../lib/prompts.js';
+import worker from '../src/worker.js';
+import { quote, feedbackPrompt } from '../src/prompts.js';
 import { conceptById } from '../public/physics.js';
 
-// A fake model: records prompts and returns whatever the test queued.
+// A fake Workers AI binding: records requests and returns whatever the test queued.
 const calls = [];
 const queue = [];
-const fakeAi = {
-  enabled: true,
-  async json(req) {
+const fakeAI = {
+  async run(model, req) {
     calls.push(req);
     const next = queue.shift();
     if (next instanceof Error) throw next;
-    return next;
+    return { choices: [{ message: { content: JSON.stringify(next) } }], usage: {} };
   },
 };
+const ASSETS = { fetch: () => new Response('<!doctype html><title>LabLoop</title>', { headers: { 'content-type': 'text/html' } }) };
+const env = { AI: fakeAI, ASSETS };
+const offline = { ASSETS };
 
-let base, server, offlineBase, offlineServer;
-before(async () => {
-  server = createApp({ ai: fakeAi }).listen(0);
-  offlineServer = createApp({ ai: { enabled: false } }).listen(0);
-  await Promise.all([server, offlineServer].map((s) => new Promise((r) => s.once('listening', r))));
-  base = `http://127.0.0.1:${server.address().port}`;
-  offlineBase = `http://127.0.0.1:${offlineServer.address().port}`;
-});
-after(() => { server.close(); offlineServer.close(); });
-
-const post = (url, body) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+const call = (path, body, e = env, init = {}) => worker.fetch(new Request(`https://lab.test${path}`, {
+  method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.9' }, body: typeof body === 'string' ? body : JSON.stringify(body), ...init,
+}), e);
 const run = (inputs, prediction = null) => ({ inputs, prediction });
 
-test('health check and security headers', async () => {
-  const res = await fetch(`${base}/healthz`);
-  assert.equal(res.status, 200);
+test('health check and API security headers', async () => {
+  const res = await worker.fetch(new Request('https://lab.test/healthz'), env);
   assert.deepEqual(await res.json(), { ok: true, ai: true });
-  assert.match(res.headers.get('content-security-policy'), /script-src 'self'/);
-  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
-  assert.equal(res.headers.get('x-powered-by'), null);
+  const api = await call('/api/feedback', { concept: 'nope' });
+  assert.equal(api.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(api.headers.get('cache-control'), 'no-store');
 });
 
-test('serves the app', async () => {
-  const res = await fetch(`${base}/`);
-  assert.equal(res.status, 200);
+test('non-API paths are served from static assets', async () => {
+  const res = await worker.fetch(new Request('https://lab.test/'), env);
   assert.match(await res.text(), /LabLoop/);
+});
+
+test('unknown API routes and wrong methods are rejected', async () => {
+  assert.equal((await call('/api/nothing', {})).status, 404);
+  const get = await worker.fetch(new Request('https://lab.test/api/feedback'), env);
+  assert.equal(get.status, 405);
 });
 
 test('rejects bad input before it reaches the model', async () => {
@@ -53,15 +51,18 @@ test('rejects bad input before it reaches the model', async () => {
     { concept: 'projectile', runs: [run({ angle: 400 })], explanation: 'because' },
     { concept: 'projectile', runs: [run({}, 'lots')], explanation: 'because' },
     { concept: 'projectile', runs: [run({})], explanation: ' ' },
+    null,
+    [1, 2, 3],
   ];
-  for (const body of cases) assert.equal((await post(`${base}/api/feedback`, body)).status, 400, JSON.stringify(body));
-  assert.equal((await post(`${base}/api/partner`, { concept: 'pendulum' })).status, 400);
-  const big = await post(`${base}/api/feedback`, { concept: 'projectile', runs: [run({})], explanation: 'x'.repeat(20_000) });
+  for (const body of cases) assert.equal((await call('/api/feedback', body)).status, 400, JSON.stringify(body));
+  assert.equal((await call('/api/feedback', '{not json')).status, 400);
+  assert.equal((await call('/api/partner', { concept: 'pendulum' })).status, 400);
+  const big = await call('/api/feedback', { concept: 'projectile', runs: [run({})], explanation: 'x'.repeat(20_000) });
   assert.equal(big.status, 413);
-  assert.equal(calls.length, n, 'model must not be called for invalid requests');
+  assert.equal(calls.length, n, 'the model must not be called for invalid requests');
 });
 
-test('feedback: model sees server-computed numbers; output is validated', async () => {
+test('feedback: the model sees server-computed numbers; its output is validated', async () => {
   queue.push({
     verdict: 'partial',
     got_right: 'You saw the angle matters.',
@@ -70,7 +71,7 @@ test('feedback: model sees server-computed numbers; output is validated', async 
     misconceptions: ['steeper_farther', 'made_up_id'],
     next_experiment: { input: 'angle', value: '45', why: 'Compare with the middle.' },
   });
-  const res = await post(`${base}/api/feedback`, {
+  const res = await call('/api/feedback', {
     concept: 'projectile',
     runs: [run({ angle: 30 }), { inputs: { angle: 60 }, prediction: 60, outputs: { range: 999 } }],
     explanation: 'higher angle should go further',
@@ -80,33 +81,38 @@ test('feedback: model sees server-computed numbers; output is validated', async 
   assert.equal(body.verdict, 'partial');
   assert.deepEqual(body.misconceptions, ['steeper_farther']);
   assert.deepEqual(body.next.set, { angle: 45 });
-  const prompt = calls.at(-1).prompt;
+  const req = calls.at(-1);
+  assert.equal(req.response_format.type, 'json_schema');
+  const prompt = req.messages[1].content;
   assert.match(prompt, /35\.3 m/); // recomputed on the server
-  assert.doesNotMatch(prompt, /999/); // client-sent results are ignored
+  assert.doesNotMatch(prompt, /999/); // results sent by the client are ignored
 });
 
 test('feedback: an out-of-range suggestion from the model is dropped', async () => {
   queue.push({ verdict: 'solid', got_right: 'a', look_again: 'b', hint: 'c', misconceptions: [], next_experiment: { input: 'angle', value: '95', why: 'x' } });
-  const body = await (await post(`${base}/api/feedback`, { concept: 'projectile', runs: [run({})], explanation: 'gravity pulls it down' })).json();
+  const body = await (await call('/api/feedback', { concept: 'projectile', runs: [run({})], explanation: 'gravity pulls it down' })).json();
   assert.equal(body.next, null);
 });
 
-test('feedback falls back to built-in hints when the model fails or is off', async () => {
+test('feedback falls back to built-in hints when the model fails or is missing', async () => {
   queue.push(new Error('quota'));
-  const a = await (await post(`${base}/api/feedback`, { concept: 'circuit', runs: [run({})], explanation: 'more resistance' })).json();
+  const a = await (await call('/api/feedback', { concept: 'circuit', runs: [run({})], explanation: 'more resistance' })).json();
   assert.equal(a.source, 'offline');
   assert.equal(a.hint, conceptById('circuit').hints[1]);
-  const b = await (await post(`${offlineBase}/api/feedback`, { concept: 'circuit', runs: [run({})], explanation: 'more resistance' })).json();
-  assert.equal(b.source, 'offline');
+  queue.push({ verdict: 'brilliant' });
+  const b = await (await call('/api/feedback', { concept: 'circuit', runs: [run({})], explanation: 'more resistance' })).json();
+  assert.equal(b.source, 'offline', 'an invalid verdict counts as a failed call');
+  const c = await (await call('/api/feedback', { concept: 'circuit', runs: [run({})], explanation: 'more resistance' }, offline)).json();
+  assert.equal(c.source, 'offline');
 });
 
 test('partner: hint ladder and questions', async () => {
   queue.push({ reply: 'Look at the time in the air.' });
-  const body = await (await post(`${base}/api/partner`, { concept: 'projectile', runs: [run({})], hintLevel: 2 })).json();
+  const body = await (await call('/api/partner', { concept: 'projectile', runs: [run({})], hintLevel: 2 })).json();
   assert.equal(body.reply, 'Look at the time in the air.');
-  assert.match(calls.at(-1).prompt, /<hint_level>2<\/hint_level>/);
-  const offline = await (await post(`${offlineBase}/api/partner`, { concept: 'pendulum', runs: [], hintLevel: 3 })).json();
-  assert.equal(offline.reply, conceptById('pendulum').hints[2]);
+  assert.match(calls.at(-1).messages[1].content, /<hint_level>2<\/hint_level>/);
+  const off = await (await call('/api/partner', { concept: 'pendulum', runs: [], hintLevel: 3 }, offline)).json();
+  assert.equal(off.reply, conceptById('pendulum').hints[2]);
 });
 
 test('activity: invalid steps dropped, quiz kept only where the self-check agrees', async () => {
@@ -125,9 +131,8 @@ test('activity: invalid steps dropped, quiz kept only where the self-check agree
     ],
   });
   queue.push({ answers: [{ question: 0, answer: 0 }, { question: 1, answer: 3 }, { question: 2, answer: 2 }] });
-  const res = await post(`${base}/api/activity`, { concept: 'projectile', goal: 'Gravity and distance', level: 'High school' });
-  const { activity, source } = await res.json();
-  assert.equal(source, 'gemini');
+  const { activity, source } = await (await call('/api/activity', { concept: 'projectile', goal: 'Gravity and distance', level: 'High school' })).json();
+  assert.equal(source, 'ai');
   assert.deepEqual(activity.steps.map((s) => s.text), ['Set Earth, 45°.', 'Switch to the Moon.']);
   assert.deepEqual(activity.steps[0].set, { gravity: 'earth', angle: 45 });
   assert.deepEqual(activity.quiz.map((q) => q.q).slice(0, 2), ['Q1', 'Q3']);
@@ -140,12 +145,9 @@ test('student text cannot break out of its tags', () => {
   assert.equal(p.prompt.match(/<\/student_explanation>/g).length, 1);
 });
 
-test('rate limit returns 429 after the budget is spent', async () => {
-  const s = createApp({ ai: { enabled: false } }).listen(0);
-  await new Promise((r) => s.once('listening', r));
-  const url = `http://127.0.0.1:${s.address().port}/api/partner`;
-  let last;
-  for (let i = 0; i < 31; i++) last = await post(url, { concept: 'pendulum', hintLevel: 1 });
-  s.close();
-  assert.equal(last.status, 429);
+test('rate limit returns 429 when the limiter says no', async () => {
+  const limited = { ...offline, LIMITER: { limit: async ({ key }) => ({ success: key !== '203.0.113.9' }) } };
+  const res = await call('/api/partner', { concept: 'pendulum', hintLevel: 1 }, limited);
+  assert.equal(res.status, 429);
+  assert.equal(res.headers.get('retry-after'), '60');
 });

@@ -1,4 +1,4 @@
-// Every prompt LabLoop sends to Gemini lives in this file. PROMPTS.md explains the design.
+// Every prompt LabLoop sends to the model lives in this file. PROMPTS.md explains the design.
 //
 // Design in one paragraph: the simulator computes every number; the model only
 // reasons over those numbers (grounding). Each task gets a fixed system
@@ -8,7 +8,7 @@
 // then validates the reply against the simulator's real controls before any of
 // it reaches a student.
 
-import { formatNumber } from '../public/physics.js';
+import { formatNumber, formatParam } from '../public/physics.js';
 
 const SYSTEM = `You are the lab partner inside LabLoop, a virtual physics lab for school and college students.
 
@@ -25,10 +25,11 @@ Rules you always follow:
 export const quote = (s, max = 600) => String(s ?? '').slice(0, max).replace(/</g, '‹').replace(/>/g, '›');
 
 const withUnit = (v, unit) => (typeof v === 'number' ? `${formatNumber(v)} ${unit}` : v);
+// Inputs read exactly as on screen (45°, 1.0 m); choices stay as their ids so suggestions can use them.
+const inputText = (p, v) => (p.options ? v : formatParam(p, v));
 
 /** The tagged JSON block the model reasons over. Outputs are recomputed on the server. */
 export function experimentData(concept, runs) {
-  const unitOf = (key) => concept.params.find((p) => p.key === key)?.unit ?? '';
   const predicted = concept.outputs.find((o) => o.key === concept.predict.key);
   return JSON.stringify({
     experiment: concept.title,
@@ -38,7 +39,7 @@ export function experimentData(concept, runs) {
       : { input: p.key, label: p.label, unit: p.unit, min: p.min, max: p.max, step: p.step })),
     runs: runs.map((r, i) => ({
       run: i + 1,
-      inputs: Object.fromEntries(Object.entries(r.inputs).map(([k, v]) => [k, withUnit(v, unitOf(k))])),
+      inputs: Object.fromEntries(concept.params.map((p) => [p.key, inputText(p, r.inputs[p.key])])),
       results: Object.fromEntries(concept.outputs.map((o) => [o.label, withUnit(r.outputs[o.key], o.unit)])),
       student_prediction: r.prediction == null ? 'none' : `${predicted.label}: ${withUnit(r.prediction, predicted.unit)}`,
     })),
@@ -51,24 +52,24 @@ const misconceptionList = (concept) => concept.misconceptions.map((m) => `- ${m.
 
 const FEEDBACK_TASK = `Task: give feedback on the student's explanation of their latest run.
 
-Work through these steps silently, then output only the JSON:
-1. Compare the last run with the run before it, if there is one. Note which inputs changed and how each result moved.
-2. Compare the student's prediction for the last run with the actual result.
-3. Judge the explanation:
+Fill the JSON fields in this order. The first two are your working notes; check the numbers before you judge.
+1. observed: what the runs show. Name the input that changed between the last two runs and how each result moved, with numbers. Include how the prediction compared with the result.
+2. claim_check: what the student claims, and whether the runs support it, contradict it, or do not test it.
+3. verdict:
    - "solid": names the right cause and the right direction of the effect, and fits the data.
    - "partial": right direction or right cause, but vague, incomplete or missing the reason.
    - "not_yet": wrong cause, contradicts the data, or explains nothing.
    Judge the physics reasoning, not spelling or grammar. A short answer can be solid.
-4. misconceptions: ids from <misconceptions> only when the explanation clearly expresses one. When unsure, return an empty list.
-5. got_right: one specific sentence built on the student's own idea. If nothing is right yet, credit what they observed.
-6. look_again: one or two sentences on the single most important thing to re-examine, quoting numbers from the runs. Do not state the conclusion of the activity goal.
-7. hint: one question, at most 25 words, that leads to the next insight without giving it away.
+4. got_right: one specific sentence built on the student's own idea that is true according to observed. Never present a claim that claim_check found contradicted as something they noticed; credit the question they are asking instead.
+5. look_again: if the verdict is solid, one or two sentences that push one step further (a new case that tests the idea). Otherwise, one or two sentences on the single most important thing to re-examine, quoting numbers from the runs. Do not state the conclusion of the activity goal.
+6. hint: one question, at most 25 words, that leads to the next insight without giving it away.
+7. misconceptions: ids from <misconceptions> only when the explanation clearly expresses one. When unsure, return an empty list.
 8. next_experiment: change exactly one input from the last run so the result tests the student's idea or exposes the misconception. Use a value inside that input's range and on its step. why: at most 20 words, saying what to watch.
 
 Example of format and tone (a projectile run, not this student):
 Runs: 30° at 20 m/s landed at 35.3 m; then 60° at 20 m/s landed at 35.3 m. Prediction for the second run: 60 m.
 Student: "60 is higher so it should go further but it didnt, weird"
-{"verdict":"not_yet","got_right":"You spotted that 60° climbed higher and that your prediction missed, which is exactly what a scientist notices.","look_again":"Both launches landed at 35.3 m even though 60° went much higher. Compare the time in the air with how fast the ball moved sideways.","hint":"If the ball stays up longer but moves sideways more slowly, what happens to how far it gets?","misconceptions":["steeper_farther"],"next_experiment":{"input":"angle","value":"45","why":"See whether an angle between the two beats both."}}`;
+{"observed":"Only the angle changed, 30° to 60°. Both landed at 35.3 m. 60° peaked higher and stayed up longer. The prediction of 60 m was too high.","claim_check":"The student claims a higher launch should go farther; the runs contradict it, both distances are 35.3 m.","verdict":"not_yet","got_right":"You spotted that 60° climbed higher and that your prediction missed, which is exactly what a scientist notices.","look_again":"Both launches landed at 35.3 m even though 60° went much higher. Compare the time in the air with how fast the ball moved sideways.","hint":"If the ball stays up longer but moves sideways more slowly, what happens to how far it gets?","misconceptions":["steeper_farther"],"next_experiment":{"input":"angle","value":"45","why":"See whether an angle between the two beats both."}}`;
 
 export function feedbackPrompt(concept, runs, explanation) {
   return {
@@ -89,7 +90,10 @@ ${quote(explanation)}
 </student_explanation>`,
     schema: {
       type: 'object',
+      // Property order is generation order: working notes come before the judgement.
       properties: {
+        observed: { type: 'string' },
+        claim_check: { type: 'string' },
         verdict: { type: 'string', enum: ['solid', 'partial', 'not_yet'] },
         got_right: { type: 'string' },
         look_again: { type: 'string' },
@@ -97,7 +101,7 @@ ${quote(explanation)}
         misconceptions: { type: 'array', items: { type: 'string', enum: concept.misconceptions.map((m) => m.id) } },
         next_experiment: nextExperimentSchema(concept),
       },
-      required: ['verdict', 'got_right', 'look_again', 'hint', 'misconceptions', 'next_experiment'],
+      required: ['observed', 'claim_check', 'verdict', 'got_right', 'look_again', 'hint', 'misconceptions', 'next_experiment'],
     },
   };
 }

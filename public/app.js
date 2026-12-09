@@ -1,5 +1,5 @@
 import {
-  CONCEPTS, GRAVITY, conceptById, cleanInputs, cleanActivity, formatNumber,
+  CONCEPTS, GRAVITY, conceptById, cleanInputs, cleanActivity, formatNumber, formatParam as fmtParam,
   projectilePath, pendulumSwing,
 } from './physics.js';
 
@@ -19,14 +19,6 @@ function h(tag, attrs = {}, ...kids) {
   return n;
 }
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const decimalsOf = (step) => (String(step).split('.')[1] || '').length;
-const shortLabel = (label) => label.split(' (')[0];
-
-function fmtParam(p, v) {
-  if (p.options) return shortLabel(p.options.find((o) => o.value === v)?.label ?? String(v));
-  const n = Number(v).toFixed(decimalsOf(p.step));
-  return p.unit === '°' ? `${n}°` : `${n} ${p.unit}`;
-}
 const fmtOut = (o, v) => `${formatNumber(v)} ${o.unit}`;
 
 async function api(path, body) {
@@ -632,7 +624,7 @@ function renderFeedback() {
   $('feedback').replaceChildren(...[
     h('p', { class: `verdict ${f.verdict ?? ''}`, text: f.verdict ? VERDICT_TEXT[f.verdict] : 'A hint to get you going' }),
     f.gotRight ? h('p', {}, h('span', { class: 'label', text: 'What you got right: ' }), f.gotRight) : null,
-    f.lookAgain ? h('p', {}, h('span', { class: 'label', text: 'Look again: ' }), f.lookAgain) : null,
+    f.lookAgain ? h('p', {}, h('span', { class: 'label', text: f.verdict === 'solid' ? 'Go further: ' : 'Look again: ' }), f.lookAgain) : null,
     f.hint ? h('p', {}, h('span', { class: 'label', text: 'Think about: ' }), f.hint) : null,
     ...mixups.map((m) => h('p', { class: 'mixup', text: `A common mix-up: “${m}”` })),
     suggestion(f.next),

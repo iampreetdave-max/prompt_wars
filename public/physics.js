@@ -286,6 +286,13 @@ export const CONCEPTS = [
 
 export const conceptById = (id) => CONCEPTS.find((c) => c.id === id);
 
+/** A control's value as the student sees it: "45°", "1.0 m", "Earth". Also used in prompts. */
+export function formatParam(param, value) {
+  if (param.options) return (param.options.find((o) => o.value === value)?.label ?? String(value)).split(' (')[0];
+  const n = Number(value).toFixed(decimals(param.step));
+  return param.unit === '°' ? `${n}°` : `${n} ${param.unit}`;
+}
+
 /** One number format for the screen and for the model, so both see the same figures. */
 export function formatNumber(x) {
   const a = Math.abs(x);
