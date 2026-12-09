@@ -94,12 +94,26 @@ function renderLibrary() {
       const status = statusOf(c.id);
       return h('li', {}, h('button', {
         type: 'button', class: 'concept-btn', 'aria-current': c.id === concept?.id ? 'true' : null,
-        onclick: () => { selectConcept(c.id); $('bench').focus({ preventScroll: true }); },
+        onclick: () => { selectConcept(c.id); closeMenu(); $('bench').focus({ preventScroll: true }); },
       },
       h('span', { class: 'name', text: c.title }),
       h('span', { class: 'sub' }, `${c.difficulty}, `, h('span', { class: status === 'understood' ? 'status-understood' : '', text: status }))));
-    })))));
+    }))),
+  ), h('section', { class: 'topic' },
+    h('h3', {}, 'Coming soon'),
+    h('ul', {}, COMING_SOON.map(([name, sub]) => h('li', {},
+      h('div', { class: 'concept-btn soon', 'aria-disabled': 'true' },
+        h('span', { class: 'name', text: name }),
+        h('span', { class: 'sub', text: sub })))))));
 }
+
+/** Planned experiments, shown so visitors see where the lab is going. Not clickable. */
+const COMING_SOON = [
+  ['Air resistance and wind', 'Motion: why 45° stops being the best angle'],
+  ['Collisions and momentum', 'Motion: bouncy and sticky crashes'],
+  ['Waves on a string', 'Waves: frequency, wavelength and speed'],
+  ['Magnets and motors', 'Electricity: how a current makes a force'],
+];
 
 // ---------- concept + controls ----------
 
@@ -1009,6 +1023,130 @@ $('shareCurrent').addEventListener('click', async () => {
   }
 });
 $('teacherToggle').addEventListener('click', toggleTeacherTools);
+
+// ---------- show how dragging the 3D view works ----------
+let dragDemoTimer = 0;
+function playDragDemo() {
+  if (view !== '3d' || !stage3d || reduceMotion.matches) return;
+  $('dragDemo').hidden = false;
+  stage3d.demo(2.8);
+  clearTimeout(dragDemoTimer);
+  dragDemoTimer = setTimeout(() => { $('dragDemo').hidden = true; }, 2800);
+}
+$('dragHint').addEventListener('click', playDragDemo);
+
+// ---------- a short guided tour: first visit, or the Tour button ----------
+const TOUR_KEY = 'labloop.tour.v1';
+const TOUR = [
+  { target: '.bench-head', title: 'Welcome to LabLoop', text: 'A physics lab where you guess first, run the experiment, then explain what happened. This tour takes 30 seconds.' },
+  { target: '.stage-frame', title: 'Your experiment, in 3D', text: 'Drag to turn the view and double-click to reset it. "Diagram" switches to a flat drawing.', show: playDragDemo },
+  { target: '#params', title: 'Set it up', text: 'Drag the protractor to aim, slide the rocket for speed, and pick a planet.' },
+  { target: '.predict', title: 'Guess first', text: 'Your guess becomes a see-through ghost in the experiment, and the gap to the real result is measured for you.' },
+  { target: '#runBtn', title: 'Run it', text: 'Watch the real result land next to your guess. Replay any run.' },
+  { target: '#explainSec', title: 'Explain it', text: 'Say why in your own words. The AI lab partner checks your reasoning against the real numbers and asks you a question. It never just hands you the answer.' },
+  { target: '#menuBtn', title: 'More experiments', text: 'A pendulum and an electric circuit are here too, with your progress and what is coming next.' },
+  { target: '#teacherToggle', title: 'For teachers', text: 'Turn a learning goal into a checked activity and share it with one link. No accounts needed.' },
+];
+let tourStep = -1;
+const tourSpot = h('div', { class: 'tour-spot', hidden: true });
+const tourCard = h('div', { class: 'tour-card', role: 'dialog', 'aria-labelledby': 'tourTitle', 'aria-describedby': 'tourText', tabindex: '-1', hidden: true },
+  h('p', { class: 'tour-count', id: 'tourCount' }),
+  h('h2', { id: 'tourTitle' }),
+  h('p', { id: 'tourText' }),
+  h('div', { class: 'tour-actions' },
+    h('button', { type: 'button', class: 'btn btn-link', onclick: () => endTour() }, 'Skip tour'),
+    h('span', { class: 'spacer' }),
+    h('button', { type: 'button', class: 'btn btn-quiet btn-sm', id: 'tourBack', onclick: () => showStep(tourStep - 1) }, 'Back'),
+    h('button', { type: 'button', class: 'btn btn-ink btn-sm', id: 'tourNext', onclick: () => showStep(tourStep + 1) }, 'Next')));
+document.body.append(tourSpot, tourCard);
+
+function showStep(i) {
+  if (i >= TOUR.length) return endTour();
+  if (i < 0) return;
+  closeMenu();
+  tourStep = i;
+  const step = TOUR[i];
+  $('tourCount').textContent = `${i + 1} of ${TOUR.length}`;
+  $('tourTitle').textContent = step.title;
+  $('tourText').textContent = step.text;
+  $('tourBack').disabled = i === 0;
+  $('tourNext').textContent = i === TOUR.length - 1 ? 'Finish' : 'Next';
+  tourSpot.hidden = false;
+  tourCard.hidden = false;
+  document.querySelector(step.target).scrollIntoView({ block: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+  placeTour();
+  setTimeout(placeTour, 400); // again once a smooth scroll has settled
+  tourCard.focus({ preventScroll: true });
+  step.show?.();
+}
+
+/** Spotlight the target and put the card beside it, inside the window. */
+function placeTour() {
+  if (tourStep < 0) return;
+  const r = document.querySelector(TOUR[tourStep].target).getBoundingClientRect();
+  const pad = 6;
+  Object.assign(tourSpot.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
+  const w = tourCard.offsetWidth;
+  const ch = tourCard.offsetHeight;
+  let top = r.bottom + 16;
+  if (top + ch > innerHeight - 8) top = r.top - ch - 16;
+  if (top < 8) top = innerHeight - ch - 16; // target fills the screen: sit at the bottom
+  const left = Math.min(Math.max(8, r.left), innerWidth - w - 8);
+  Object.assign(tourCard.style, { left: `${left}px`, top: `${top}px` });
+}
+
+function endTour() {
+  tourStep = -1;
+  tourSpot.hidden = true;
+  tourCard.hidden = true;
+  try { localStorage.setItem(TOUR_KEY, 'done'); } catch { /* storage blocked */ }
+}
+
+let tourFrame = 0;
+const replaceTour = () => { cancelAnimationFrame(tourFrame); tourFrame = requestAnimationFrame(placeTour); };
+window.addEventListener('resize', replaceTour);
+window.addEventListener('scroll', replaceTour, { passive: true, capture: true }); // capture: the notebook scrolls too
+tourCard.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') endTour();
+  else if (e.key === 'ArrowRight') showStep(tourStep + 1);
+  else if (e.key === 'ArrowLeft') showStep(tourStep - 1);
+});
+$('tourBtn').addEventListener('click', () => showStep(0));
+
+// ---------- experiments menu (a modal drawer: focus is trapped, Esc closes it) ----------
+const drawer = $('drawer');
+function closeMenu() { if (drawer.open) drawer.close(); }
+$('menuBtn').addEventListener('click', () => { drawer.showModal(); $('menuBtn').setAttribute('aria-expanded', 'true'); });
+drawer.addEventListener('close', () => $('menuBtn').setAttribute('aria-expanded', 'false'));
+drawer.addEventListener('click', (e) => {
+  // a click on the backdrop lands on the dialog itself, outside its box
+  const r = drawer.getBoundingClientRect();
+  if (e.target === drawer && (e.clientX > r.right || e.clientX < r.left || e.clientY < r.top || e.clientY > r.bottom)) closeMenu();
+});
+
+// ---------- notebook quick links: smooth jump, and highlight the section in view ----------
+const notebook = $('notebook');
+const navLinks = [...document.querySelectorAll('.nb-nav a')];
+for (const a of navLinks) {
+  a.addEventListener('click', (e) => {
+    e.preventDefault();
+    $(a.hash.slice(1)).scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+  });
+}
+function spy() {
+  const line = document.querySelector('.nb-nav').getBoundingClientRect().bottom + 12;
+  let current = navLinks[0];
+  for (const a of navLinks) if ($(a.hash.slice(1)).getBoundingClientRect().top <= line) current = a;
+  // the last sections may never reach the top: at the very end, the last link wins
+  const own = notebook.scrollHeight > notebook.clientHeight + 4;
+  const atEnd = own
+    ? notebook.scrollTop + notebook.clientHeight >= notebook.scrollHeight - 4
+    : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+  if (atEnd && (own || window.scrollY > 0)) current = navLinks.at(-1);
+  for (const a of navLinks) a.classList.toggle('active', a === current);
+}
+notebook.addEventListener('scroll', spy, { passive: true });
+window.addEventListener('scroll', spy, { passive: true });
 $('teacherForm').addEventListener('submit', createActivity);
 $('tCopy').addEventListener('click', copyLink);
 $('tOpen').addEventListener('click', openDraft);
@@ -1036,3 +1174,6 @@ init3D();
 document.fonts?.ready.then(() => { if (!anim) drawRest(); });
 
 if (!loadFromHash()) selectConcept(CONCEPTS[0].id);
+let toured = false;
+try { toured = localStorage.getItem(TOUR_KEY) === 'done'; } catch { /* storage blocked: show the tour */ }
+if (!toured) setTimeout(() => showStep(0), 900);

@@ -626,9 +626,23 @@ export function createStage3D(canvas) {
   const controls = new OrbitControls(camera, canvas);
   controls.enableZoom = false; // keep the page scroll wheel for the page
   controls.enablePan = false;
-  controls.minPolarAngle = 0.2;
-  controls.maxPolarAngle = Math.PI * 0.48;
+  // turn, don't spin: about 35° either side of the front view keeps labels readable
+  controls.minAzimuthAngle = -0.6;
+  controls.maxAzimuthAngle = 0.6;
+  controls.rotateSpeed = 0.5;
   controls.addEventListener('change', () => renderer.render(scene, camera));
+  // double-click puts the camera back where it started
+  canvas.addEventListener('dblclick', () => { if (shown.id) { aim(VIEWS[shown.id]); renderer.render(scene, camera); } });
+  const aim = (view) => {
+    camera.position.set(...view.camera.pos);
+    controls.target.set(...view.camera.target);
+    // tilt only a little around each view's own starting angle, so the scene never flips to a confusing map view
+    const offset = new Vector3(...view.camera.pos).sub(controls.target);
+    const polar = Math.acos(offset.y / offset.length());
+    controls.minPolarAngle = Math.max(0.3, polar - 0.3);
+    controls.maxPolarAngle = Math.min(1.5, polar + 0.15);
+    controls.update();
+  };
 
   scene.add(new HemisphereLight('#ffffff', '#b9c4b0', 2.2));
   const sun = new DirectionalLight('#ffffff', 2.4);
@@ -642,11 +656,7 @@ export function createStage3D(canvas) {
 
   function draw(id, frame) {
     const view = VIEWS[id];
-    if (id !== shown.id) {
-      camera.position.set(...view.camera.pos);
-      controls.target.set(...view.camera.target);
-      controls.update();
-    }
+    if (id !== shown.id) aim(view);
     const key = view.key(frame);
     if (id !== shown.id || key !== shown.key) {
       if (shown.group) { scene.remove(shown.group); disposeTree(shown.group); }
@@ -668,5 +678,28 @@ export function createStage3D(canvas) {
     renderer.render(scene, camera);
   }
 
-  return { draw, resize };
+  /** Show how dragging works: swing the camera gently left and right once. Any touch stops it. */
+  let demoFrame = 0;
+  function demo(seconds = 2.8) {
+    if (!shown.id) return;
+    cancelAnimationFrame(demoFrame);
+    const view = VIEWS[shown.id];
+    aim(view);
+    const base = camera.position.clone().sub(controls.target);
+    const up = new Vector3(0, 1, 0);
+    const start = performance.now();
+    const stop = () => { cancelAnimationFrame(demoFrame); demoFrame = 0; aim(view); renderer.render(scene, camera); };
+    canvas.addEventListener('pointerdown', stop, { once: true });
+    const step = (now) => {
+      const t = (now - start) / 1000;
+      if (t >= seconds) { canvas.removeEventListener('pointerdown', stop); stop(); return; }
+      camera.position.copy(controls.target).add(base.clone().applyAxisAngle(up, 0.38 * Math.sin((t / seconds) * Math.PI * 2)));
+      camera.lookAt(controls.target);
+      renderer.render(scene, camera);
+      demoFrame = requestAnimationFrame(step);
+    };
+    demoFrame = requestAnimationFrame(step);
+  }
+
+  return { draw, resize, demo };
 }

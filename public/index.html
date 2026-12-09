@@ -17,20 +17,36 @@
   <a class="skip" href="#bench">Skip to the experiment</a>
 
   <header class="top">
-    <a class="brand" href="/" aria-label="LabLoop home">
-      <svg class="brand-mark" viewBox="0 0 40 32" aria-hidden="true"><path d="M4 16c6-12 14-12 16 0s10 12 16 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
-      LabLoop
-    </a>
-    <p class="tagline">Predict it. Run it. Explain it.</p>
-    <button type="button" class="btn btn-quiet" id="teacherToggle" aria-expanded="false" aria-controls="teacherTools">For teachers</button>
+    <button type="button" class="menu-btn" id="menuBtn" aria-controls="drawer" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span>Experiments</span>
+    </button>
+    <div class="brand-group">
+      <a class="brand" href="/" aria-label="LabLoop home">
+        <svg class="brand-mark" viewBox="0 0 40 32" aria-hidden="true"><path d="M4 16c6-12 14-12 16 0s10 12 16 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+        <span>LabLoop</span>
+      </a>
+      <p class="tagline">Predict it. Run it. Explain it.</p>
+    </div>
+    <button type="button" class="btn btn-quiet btn-sm" id="tourBtn">Tour</button>
+    <button type="button" class="btn btn-quiet btn-sm" id="teacherToggle" aria-expanded="false" aria-controls="teacherTools">For teachers</button>
   </header>
 
-  <div class="layout">
-    <nav class="library" aria-labelledby="libraryTitle">
-      <h2 id="libraryTitle" class="library-title">Experiments</h2>
-      <div id="library"></div>
-    </nav>
+  <dialog id="drawer" class="drawer" aria-labelledby="drawerTitle">
+    <div class="drawer-head">
+      <h2 id="drawerTitle">Experiments</h2>
+      <form method="dialog"><button class="menu-close" aria-label="Close the menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button></form>
+    </div>
+    <nav id="library" class="library" aria-labelledby="drawerTitle"></nav>
+    <div class="drawer-foot">
+      <p>What you type in the notebook is sent to an AI model on Cloudflare Workers AI to write feedback. LabLoop does not store it. Your progress is saved only in this browser.</p>
+      <button type="button" class="btn btn-link" id="resetProgress">Reset my progress</button>
+    </div>
+  </dialog>
 
+  <div class="layout">
     <main class="bench" id="bench" tabindex="-1">
       <div class="bench-head">
         <h1 id="conceptTitle">Loading the lab…</h1>
@@ -38,20 +54,25 @@
         <p id="conceptMeta" class="meta"></p>
       </div>
 
-      <figure class="stage">
-        <div class="stage-frame">
-          <canvas id="stage" role="img" aria-label="Experiment view"></canvas>
-          <canvas id="stage3d" role="img" aria-label="Experiment view in 3D" hidden></canvas>
-          <div class="view-toggle" id="viewToggle" role="group" aria-label="View" hidden>
-            <button type="button" id="view3d" aria-pressed="true">3D</button>
-            <button type="button" id="view2d" aria-pressed="false">Diagram</button>
+      <div class="stage-pin">
+        <figure class="stage">
+          <div class="stage-frame">
+            <canvas id="stage" role="img" aria-label="Experiment view"></canvas>
+            <canvas id="stage3d" role="img" aria-label="Experiment view in 3D" hidden></canvas>
+            <div class="view-toggle" id="viewToggle" role="group" aria-label="View" hidden>
+              <button type="button" id="view3d" aria-pressed="true">3D</button>
+              <button type="button" id="view2d" aria-pressed="false">Diagram</button>
+            </div>
+            <button type="button" class="drag-hint" id="dragHint" hidden title="Show me how">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Drag to turn the view. Double-click to reset.
+            </button>
+            <div class="drag-demo" id="dragDemo" hidden aria-hidden="true"></div>
           </div>
-          <p class="drag-hint" id="dragHint" hidden>Drag to turn the view</p>
-        </div>
-        <figcaption id="caption" class="caption" aria-live="polite"></figcaption>
-      </figure>
-
-      <dl class="readouts" id="readouts" aria-label="Results of the last run"></dl>
+          <figcaption id="caption" class="caption" aria-live="polite"></figcaption>
+        </figure>
+        <dl class="readouts" id="readouts" aria-label="Results of the last run"></dl>
+      </div>
 
       <form class="controls" id="controls" aria-labelledby="controlsTitle">
         <h2 id="controlsTitle" class="visually-hidden">Experiment settings</h2>
@@ -80,7 +101,15 @@
       </form>
     </main>
 
-    <aside class="notebook" aria-label="Lab notebook">
+    <aside class="notebook" id="notebook" aria-label="Lab notebook">
+      <nav class="nb-nav" aria-label="Notebook sections">
+        <a href="#activity" class="active">Guide</a>
+        <a href="#explainSec">Explain</a>
+        <a href="#partnerSec">Partner</a>
+        <a href="#runsSec">Runs</a>
+        <a href="#quizSec">Quiz</a>
+      </nav>
+
       <section class="page teacher-tools" id="teacherTools" aria-labelledby="ttTitle" hidden>
         <h2 id="ttTitle">Teacher tools</h2>
         <p class="help">Turn a learning goal into a guided activity with checked questions, then share one link with your class. No accounts needed.</p>
@@ -99,7 +128,7 @@
         <ol id="activitySteps" class="steps"></ol>
       </section>
 
-      <section class="page" aria-labelledby="explainTitle">
+      <section class="page" id="explainSec" aria-labelledby="explainTitle">
         <h2 id="explainTitle"><span class="step-tag" aria-hidden="true">3</span> Explain what happened</h2>
         <form id="explainForm">
           <label for="explanation" class="help">In your own words: why did the result come out that way?</label>
@@ -109,7 +138,7 @@
         <div id="feedback" class="feedback" aria-live="polite"></div>
       </section>
 
-      <section class="page" aria-labelledby="partnerTitle">
+      <section class="page" id="partnerSec" aria-labelledby="partnerTitle">
         <h2 id="partnerTitle">Lab partner</h2>
         <p class="help">Stuck? Ask for a hint. Each one gives a little more away.</p>
         <button type="button" class="btn btn-quiet" id="hintBtn">Give me a hint</button>
@@ -121,7 +150,7 @@
         </form>
       </section>
 
-      <section class="page" aria-labelledby="runsTitle">
+      <section class="page" id="runsSec" aria-labelledby="runsTitle">
         <h2 id="runsTitle">Your runs</h2>
         <div class="table-wrap">
           <table id="runsTable">
@@ -134,7 +163,7 @@
         <p id="trend" class="trend" hidden></p>
       </section>
 
-      <section class="page" aria-labelledby="quizTitle">
+      <section class="page" id="quizSec" aria-labelledby="quizTitle">
         <h2 id="quizTitle">Check your understanding</h2>
         <form id="quizForm"></form>
         <p id="quizScore" class="message" role="status"></p>
@@ -142,12 +171,7 @@
     </aside>
   </div>
 
-  <footer class="foot">
-    <p>What you type in the notebook is sent to an AI model on Cloudflare Workers AI to write feedback. LabLoop does not store it. Your progress is saved only in this browser.</p>
-    <button type="button" class="btn btn-link" id="resetProgress">Reset my progress</button>
-  </footer>
-
-  <dialog id="teacher" aria-labelledby="teacherTitle">
+  <dialog id="teacher" class="sheet" aria-labelledby="teacherTitle">
     <form method="dialog" class="dialog-close"><button class="btn btn-link" aria-label="Close teacher mode">Close</button></form>
     <h2 id="teacherTitle">Create an activity for your class</h2>
     <p class="help">Describe what students should discover. LabLoop writes the steps and questions, checks them against the simulator, and gives you a link to share.</p>
