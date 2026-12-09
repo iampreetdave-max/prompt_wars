@@ -74,7 +74,7 @@ export const BOUNCE_SECONDS = 0.9;
 // ---------- projectile ----------
 
 const projectile = {
-  camera: { pos: [4.4, 3.3, 10.6], target: [5, 1.7, 0] },
+  camera: { pos: [3.9, 3.3, 10.8], target: [4.6, 1.7, 0] },
   key: (f) => JSON.stringify([f.current ? f.current.inputs : f.inputs, f.runs.length, Boolean(f.current), f.prediction]),
   build({ inputs, runs, current, prediction }) {
     const setup = current ? current.inputs : inputs;
@@ -102,13 +102,28 @@ const projectile = {
     }
     group.add(dashed([new Vector3(-0.5, 0.01, 0), new Vector3(11.5, 0.01, 0)], INK, 0.2));
 
+    // The view zooms to fit each flight (a Moon throw goes ~6x farther), so a height ruler with the same
+    // metre marks as the ground shows that scale: the tower changes size on screen, not in metres.
+    const topY = Math.max(setup.height, ...all.map((r) => r.outputs.maxHeight), major);
+    const rx = -0.7;
+    const rulerMat = new LineBasicMaterial({ color: INK, transparent: true, opacity: 0.55 });
+    group.add(new Line(new BufferGeometry().setFromPoints([new Vector3(rx, 0, 0), new Vector3(rx, topY * k, 0)]), rulerMat));
+    for (let y = major; y <= topY * 1.001; y += major) {
+      group.add(new Line(new BufferGeometry().setFromPoints([new Vector3(rx - 0.15, y * k, 0), new Vector3(rx + 0.15, y * k, 0)]), rulerMat));
+      const t = label(`${tick(y)} m`, { size: 0.3, weight: 500, color: GRAPHITE, bg: null });
+      t.position.set(rx - 0.62, y * k - 0.12, 0);
+      group.add(t);
+    }
+
     // launch tower and cannon
     const h = setup.height * k;
     if (h > 0.01) {
       const tower = new Mesh(new BoxGeometry(0.55, h, 0.55), mat(INK2));
       tower.position.set(0, h / 2, 0);
       tower.castShadow = true;
-      group.add(tower);
+      const towerTag = label(`${setup.height} m high`, { hand: true, size: 0.36, color: INK2 });
+      towerTag.position.set(0.95, Math.max(0.35, h * 0.35), 0.35);
+      group.add(tower, towerTag);
     }
     const cannon = new Group();
     cannon.position.set(0, h, 0);
