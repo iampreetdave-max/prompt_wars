@@ -108,13 +108,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .concept-btn .sub { font-size: .85rem; color: var(--graphite); }
 .status-understood { color: var(--good); font-weight: 700; }
 
-/* ---------- layout: bench and notebook side by side ---------- */
-.layout {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, 410px);
-  gap: clamp(1rem, 2vw, 1.75rem);
-  padding: 1rem clamp(1rem, 2.5vw, 1.75rem) 1.5rem;
-  max-width: 1500px; margin: 0 auto; align-items: start;
-}
+/* ---------- layout: the bench (experiment beside its settings) on top, the notebook below ---------- */
+.layout { padding: 1rem clamp(1rem, 2.5vw, 1.75rem) 2rem; max-width: 1500px; margin: 0 auto; }
+.bench-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 440px); gap: 1.25rem; }
+.stage-col { min-width: 0; }
+/* the settings panel takes the experiment's height and scrolls inside it if it ever needs more */
+.controls-col { position: relative; min-height: 420px; }
+.controls-col .controls { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 
 /* ---------- bench ---------- */
 .bench { min-width: 0; outline: none; }
@@ -123,15 +123,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .summary { margin-top: .25rem; font-size: 1rem; max-width: 62ch; }
 .meta { margin-top: .2rem; color: var(--graphite); font-size: .85rem; max-width: 75ch; }
 
-/* the experiment stays in view while you change the settings below it */
-.stage-pin {
-  position: sticky; top: var(--top-h); z-index: 5; background: var(--paper);
-  padding: .5rem 0 .6rem; margin-top: -.5rem; box-shadow: 0 10px 12px -12px rgba(27, 46, 85, .35);
-}
 .stage { margin: 0; }
 .stage-frame { position: relative; }
 #stage, #stage3d {
-  display: block; width: 100%; height: clamp(230px, 40vh, 470px);
+  display: block; width: 100%; height: clamp(340px, calc(100vh - 250px), 640px);
   border: 2px solid var(--ink); border-radius: var(--r-md); background: var(--page);
 }
 #stage3d { cursor: grab; touch-action: none; overscroll-behavior: contain; }
@@ -155,8 +150,20 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .readouts dd small { font-size: .85rem; font-weight: 400; margin-left: .2rem; }
 .readouts .empty dd { color: var(--graphite); font-weight: 400; font-size: 1.05rem; }
 
-.controls { display: grid; gap: 1.25rem; background: var(--page); border: 1px solid var(--line); border-radius: var(--r-md); padding: 1.25rem; margin-top: .5rem; }
-.params { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem 1.75rem; }
+.controls { display: grid; align-content: start; gap: 1rem; background: var(--page); border: 1.5px solid var(--ink); border-radius: var(--r-md); padding: 1rem 1.1rem; }
+/* two columns: the protractor stands beside the sliders, picture choices run full width */
+.params { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem 1.1rem; grid-auto-flow: row dense; }
+.params .param-protractor { order: -1; grid-row: span 2; }
+.params .param-wide { grid-column: 1 / -1; }
+.controls .param input[type="range"] { margin-top: .15rem; height: 32px; }
+.controls .predict { padding-top: .8rem; }
+.controls .chips.with-icons { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; }
+.controls .param-wide .chips:not(.with-icons) { flex-wrap: nowrap; }
+.controls .chips.with-icons span { padding: .3rem .2rem; gap: 0; }
+.controls .chips.with-icons img { width: 26px; height: 26px; margin-bottom: .1rem; }
+.controls .chips.with-icons small { font-size: .68rem; }
+.controls .protractor { max-width: 135px; }
+.controls .param-protractor { grid-template-columns: auto; justify-items: start; }
 .param label, .param legend { display: flex; justify-content: space-between; gap: .5rem; font-weight: 700; }
 .param output { font-variant-numeric: tabular-nums; font-weight: 400; }
 .param fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
@@ -244,16 +251,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #runMessage.spot-on { color: var(--good); font-weight: 700; animation: pop .45s ease-out; }
 @keyframes pop { 0% { transform: scale(.92); } 60% { transform: scale(1.06); } 100% { transform: none; } }
 
-/* ---------- notebook: its own scroll, with quick links ---------- */
+/* ---------- notebook: full width under the bench, cards side by side ---------- */
 .notebook {
-  position: sticky; top: calc(var(--top-h) + .5rem);
-  max-height: calc(100vh - var(--top-h) - 1rem); overflow-y: auto; overscroll-behavior: contain;
-  display: grid; gap: 1rem; min-width: 0; padding: 0 .35rem .75rem 0; scrollbar-width: thin;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 1.25rem; align-items: start; margin-top: 1.75rem; min-width: 0;
 }
 .nb-nav {
-  position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: .35rem;
-  padding: 0 0 .5rem; background: var(--paper);
+  grid-column: 1 / -1; position: sticky; top: var(--top-h); z-index: 4; display: flex; flex-wrap: wrap; gap: .35rem;
+  padding: .6rem 0; background: var(--paper); border-bottom: 1px solid var(--line);
 }
+.nb-nav::before { content: 'Lab notebook'; font-weight: 700; margin-right: .6rem; align-self: center; }
 .nb-nav a {
   padding: .28rem .75rem; border-radius: 999px; border: 1.5px solid var(--line); background: var(--page);
   color: var(--ink); text-decoration: none; font-size: .85rem; font-weight: 600;
@@ -261,7 +268,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .nb-nav a:hover { border-color: var(--ink); }
 .nb-nav a.active { background: var(--ink); color: var(--page); border-color: var(--ink); }
 .page {
-  position: relative; padding: 1.1rem 1.1rem 1.2rem 2.6rem; scroll-margin-top: 3rem;
+  position: relative; padding: 1.1rem 1.1rem 1.2rem 2.6rem; scroll-margin-top: calc(var(--top-h) + 4rem);
   background-color: var(--page);
   /* the red margin line of a school notebook; ruled lines live only where you write (the explanation box) */
   background-image: linear-gradient(to right, transparent 1.7rem, rgba(176, 48, 43, .55) 1.7rem, rgba(176, 48, 43, .55) calc(1.7rem + 2px), transparent calc(1.7rem + 2px));
@@ -347,11 +354,10 @@ dialog::backdrop { background: rgba(27, 46, 85, .4); }
 
 /* ---------- smaller screens: one column, normal page scroll ---------- */
 @media (max-width: 960px) {
-  .layout { grid-template-columns: minmax(0, 1fr); }
-  .stage-pin { position: static; box-shadow: none; }
-  .notebook { position: static; max-height: none; overflow: visible; padding: 0; }
-  .nb-nav { top: var(--top-h); padding-top: .5rem; }
-  .page { scroll-margin-top: calc(var(--top-h) + 3.5rem); }
+  .bench-row { grid-template-columns: minmax(0, 1fr); }
+  .controls-col { min-height: 0; }
+  .controls-col .controls { position: static; overflow: visible; }
+  .controls .chips.with-icons { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
 }
 @media (max-width: 640px) {
   .tagline { display: none; }

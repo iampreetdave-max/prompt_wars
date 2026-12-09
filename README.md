@@ -4,7 +4,9 @@
 
 **Live app:** https://labloop.iampreetdave.workers.dev &nbsp;·&nbsp; **Challenge:** Practical Learning Simulator (PromptWars x 7Blocks)
 
-![The 60° launch lands at 35.3 m. The student's guess, a see-through ghost ball at 50 m, sits past it with a red "14.7 m too far (42%)" gap. On the right, the AI lab partner replies "Not there yet" and points at the two flight times.](docs/experiment.jpeg)
+![The 60° launch lands at 35.3 m. The student's guess, a see-through ghost ball at 50 m, sits past it with a red "14.7 m too far (42%)" gap. The settings panel beside it has a protractor, a rocket speed slider and planet cards.](docs/experiment.jpeg)
+
+![The lab notebook: the student's handwritten explanation on lined paper, and the AI lab partner's reply "Not there yet", crediting what they noticed and pointing at the flight times.](docs/notebook.jpeg)
 
 ## Who it is for
 

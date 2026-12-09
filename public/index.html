@@ -54,7 +54,8 @@
         <p id="conceptMeta" class="meta"></p>
       </div>
 
-      <div class="stage-pin">
+      <div class="bench-row">
+      <div class="stage-col">
         <figure class="stage">
           <div class="stage-frame">
             <canvas id="stage" role="img" aria-label="Experiment view"></canvas>
@@ -74,6 +75,7 @@
         <dl class="readouts" id="readouts" aria-label="Results of the last run"></dl>
       </div>
 
+      <div class="controls-col">
       <form class="controls" id="controls" aria-labelledby="controlsTitle">
         <h2 id="controlsTitle" class="visually-hidden">Experiment settings</h2>
         <div id="params" class="params"></div>
@@ -83,10 +85,9 @@
           <div class="predict-body">
             <label for="prediction" id="predictionLabel" class="predict-q">Your prediction</label>
             <div class="predict-row">
-              <input type="number" id="prediction" inputmode="decimal" step="any" min="0" aria-describedby="predictHelp">
+              <input type="number" id="prediction" inputmode="decimal" step="any" min="0" placeholder="a rough guess">
               <span id="predictionUnit" class="unit"></span>
             </div>
-            <p id="predictHelp" class="help">Guess before you run. A rough guess is fine.</p>
             <label class="check"><input type="checkbox" id="challenge" checked> Challenge mode: always predict first</label>
           </div>
         </div>
@@ -95,10 +96,12 @@
           <div class="step-tag" aria-hidden="true">2</div>
           <button type="submit" class="btn btn-ink" id="runBtn">Run experiment</button>
           <button type="button" class="btn btn-quiet" id="replayBtn" disabled>Replay</button>
-          <button type="button" class="btn btn-quiet" id="clearRuns">Clear runs</button>
+          <button type="button" class="btn btn-link" id="clearRuns">Clear runs</button>
         </div>
         <p id="runMessage" class="message" role="status"></p>
       </form>
+      </div>
+      </div>
     </main>
 
     <aside class="notebook" id="notebook" aria-label="Lab notebook">

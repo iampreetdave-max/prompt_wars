@@ -151,7 +151,7 @@ function renderParams() {
     const id = `p-${p.key}`;
     if (p.options) {
       const icons = p.options.some((o) => o.icon);
-      return h('div', { class: 'param' }, h('fieldset', {},
+      return h('div', { class: 'param param-wide' }, h('fieldset', {},
         h('legend', { text: p.label }),
         h('div', { class: icons ? 'chips with-icons' : 'chips' }, p.options.map((o) => {
           const [name, detail] = o.label.replace(/\)$/, '').split(' (');
@@ -1136,7 +1136,12 @@ for (const a of navLinks) {
 function spy() {
   const line = document.querySelector('.nb-nav').getBoundingClientRect().bottom + 12;
   let current = navLinks[0];
-  for (const a of navLinks) if ($(a.hash.slice(1)).getBoundingClientRect().top <= line) current = a;
+  // cards sit side by side: take the lowest row that has reached the line, and its first (leftmost) card
+  let bestTop = -Infinity;
+  for (const a of navLinks) {
+    const top = $(a.hash.slice(1)).getBoundingClientRect().top;
+    if (top <= line && top > bestTop + 2) { current = a; bestTop = top; }
+  }
   // the last sections may never reach the top: at the very end, the last link wins
   const own = notebook.scrollHeight > notebook.clientHeight + 4;
   const atEnd = own
