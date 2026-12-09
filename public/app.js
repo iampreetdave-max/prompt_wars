@@ -150,8 +150,9 @@ function renderParams() {
         }))));
     }
     const value = fmtParam(p, bench.inputs[p.key]);
-    const head = h('label', { for: id }, h('span', { text: p.label }), h('output', { id: `${id}-out`, for: id, text: value }));
-    if (p.ui?.startsWith('protractor')) {
+    const dial = p.ui?.startsWith('protractor'); // an SVG slider: named by aria-label, not by <label for>
+    const head = h('label', { for: dial ? null : id }, h('span', { text: p.label }), h('output', { id: `${id}-out`, for: id, text: value }));
+    if (dial) {
       const w = protractor(p, id, bench.inputs[p.key], (v) => setInput(p.key, v));
       widgets[p.key] = w;
       return h('div', { class: 'param param-protractor' }, head, w.el);
