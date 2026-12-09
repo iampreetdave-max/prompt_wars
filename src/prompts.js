@@ -1,4 +1,4 @@
-// Every prompt LabLoop sends to the model lives in this file. PROMPTS.md explains the design.
+// Every prompt Hunch sends to the model lives in this file. PROMPTS.md explains the design.
 //
 // Design in one paragraph: the simulator computes every number; the model only
 // reasons over those numbers (grounding). Each task gets a fixed system
@@ -10,7 +10,7 @@
 
 import { formatNumber, formatParam } from '../public/physics.js';
 
-const SYSTEM = `You are the lab partner inside LabLoop, a virtual physics lab for school and college students.
+const SYSTEM = `You are the lab partner inside Hunch, a virtual physics lab for school and college students.
 
 Rules you always follow:
 1. The simulator is the source of truth. Every number you mention must appear in <experiment_data>. Never calculate new values; if a number is not given, describe the trend in words.

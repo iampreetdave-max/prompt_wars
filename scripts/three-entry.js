@@ -1,4 +1,4 @@
-// The parts of three.js LabLoop uses, bundled into public/vendor/three.js by `npm run build:three`.
+// The parts of three.js Hunch uses, bundled into public/vendor/three.js by `npm run build:three`.
 export {
   WebGLRenderer, Scene, PerspectiveCamera, Color, HemisphereLight, DirectionalLight, PointLight,
   Group, Mesh, MeshStandardMaterial, SphereGeometry, CylinderGeometry, BoxGeometry, PlaneGeometry,

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LabLoop: learn physics by experimenting</title>
-  <meta name="description" content="A virtual physics lab. Predict what will happen, run the experiment, then explain the result with feedback from an AI lab partner.">
+  <title>Hunch: test your physics hunches</title>
+  <meta name="description" content="Hunch is a physics lab where you guess first. Your hunch appears as a ghost next to the real result, the gap is measured, and an AI lab partner helps you work out why.">
   <meta name="theme-color" content="#1b2e55">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,11 +22,11 @@
       <span>Experiments</span>
     </button>
     <div class="brand-group">
-      <a class="brand" href="/" aria-label="LabLoop home">
-        <svg class="brand-mark" viewBox="0 0 40 32" aria-hidden="true"><path d="M4 16c6-12 14-12 16 0s10 12 16 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
-        <span>LabLoop</span>
+      <a class="brand" href="/" aria-label="Hunch home">
+        <img class="brand-mark" src="/icons/hunch-mark.svg" alt="" width="44" height="32">
+        <span>Hunch</span>
       </a>
-      <p class="tagline">Predict it. Run it. Explain it.</p>
+      <p class="tagline">Test your hunch. See what really happens.</p>
     </div>
     <button type="button" class="btn btn-quiet btn-sm" id="tourBtn">Tour</button>
     <button type="button" class="btn btn-quiet btn-sm" id="teacherToggle" aria-expanded="false" aria-controls="teacherTools">For teachers</button>
@@ -41,7 +41,7 @@
     </div>
     <nav id="library" class="library" aria-labelledby="drawerTitle"></nav>
     <div class="drawer-foot">
-      <p>What you type in the notebook is sent to an AI model on Cloudflare Workers AI to write feedback. LabLoop does not store it. Your progress is saved only in this browser.</p>
+      <p>What you type in the notebook is sent to an AI model on Cloudflare Workers AI to write feedback. Hunch does not store it. Your progress is saved only in this browser.</p>
       <button type="button" class="btn btn-link" id="resetProgress">Reset my progress</button>
     </div>
   </dialog>
@@ -181,6 +181,11 @@
           </table>
         </div>
         <p id="runsEmpty" class="help">No runs yet. Every run you make is logged here, with how close your guess was.</p>
+        <div class="row">
+          <button type="button" class="btn btn-ink" id="reportBtn">Lab report (PDF)</button>
+          <button type="button" class="btn btn-quiet" id="csvBtn">Download runs (CSV)</button>
+        </div>
+        <p id="runsMsg" class="message" role="status"></p>
       </section>
 
       <section class="page panel" id="quizSec" role="tabpanel" aria-labelledby="tab-quizSec" hidden>
@@ -194,7 +199,7 @@
   <dialog id="teacher" class="sheet" aria-labelledby="teacherTitle">
     <form method="dialog" class="dialog-close"><button class="btn btn-link" aria-label="Close teacher mode">Close</button></form>
     <h2 id="teacherTitle">Create an activity for your class</h2>
-    <p class="help">Describe what students should discover. LabLoop writes the steps and questions, checks them against the simulator, and gives you a link to share.</p>
+    <p class="help">Describe what students should discover. Hunch writes the steps and questions, checks them against the simulator, and gives you a link to share.</p>
     <form id="teacherForm" class="teacher-form">
       <label for="tConcept">Experiment</label>
       <select id="tConcept"></select>
@@ -217,5 +222,7 @@
       </div>
     </div>
   </dialog>
+  <!-- filled in just before printing: the lab report a student hands in -->
+  <article id="report" class="report" aria-hidden="true"></article>
 </body>
 </html>

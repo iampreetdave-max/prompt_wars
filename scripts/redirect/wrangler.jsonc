@@ -1,0 +1,6 @@
+{
+  // Deploy with: npx wrangler deploy --config scripts/redirect/wrangler.jsonc
+  "name": "labloop",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01"
+}

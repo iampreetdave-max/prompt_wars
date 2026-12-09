@@ -42,7 +42,7 @@ function say(id, text, warn = false) {
 
 // ---------- progress (this browser only) ----------
 
-const PROGRESS_KEY = 'labloop.progress.v1';
+const PROGRESS_KEY = 'hunch.progress.v1';
 const VERDICT_RANK = { not_yet: 1, partial: 2, solid: 3 };
 let progress = {};
 try { progress = JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {}; } catch { progress = {}; }
@@ -125,7 +125,7 @@ function selectConcept(id, { activity, fromTeacher = false } = {}) {
   $('conceptTitle').textContent = concept.title;
   $('conceptSummary').textContent = concept.summary;
   $('conceptMeta').textContent = `${concept.subject}, ${concept.topic}. ${concept.difficulty}. ${concept.assumptions}`;
-  document.title = `${concept.title}: LabLoop`;
+  document.title = `${concept.title}: Hunch`;
   $('predictionLabel').textContent = concept.predict.question;
   $('predictionUnit').textContent = predicted().unit;
   $('prediction').value = '';
@@ -823,6 +823,7 @@ function renderFeedback() {
     ...mixups.map((m) => h('p', { class: 'mixup', text: `A common mix-up: “${m}”` })),
     suggestion(f.next),
     f.source === 'offline' ? h('p', { class: 'source', text: 'Built-in hint. The AI lab partner is unavailable right now.' }) : null,
+    h('button', { type: 'button', class: 'btn btn-quiet try', onclick: () => printReport() }, 'Save my lab report (PDF)'),
   ].filter(Boolean));
 }
 
@@ -1046,6 +1047,85 @@ function showTab(id, { nudge = false } = {}) {
   }
 }
 
+// ---------- downloads: runs as CSV (opens in Excel), and a branded lab report to print or save as PDF ----------
+
+const BRAND = { name: 'Hunch', tagline: 'Test your hunch. See what really happens.', mark: '/icons/hunch-mark.svg' };
+const today = () => new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+const csvCell = (v) => { const s = String(v ?? ''); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+
+function downloadCsv() {
+  if (!bench.runs.length) return say('runsMsg', 'Run the experiment first, then download your runs.', true);
+  const pred = predicted();
+  const header = ['Run', ...concept.params.map((p) => (p.unit ? `${p.label} (${p.unit})` : p.label)),
+    ...concept.outputs.map((o) => `${o.label} (${o.unit})`), `Your guess (${pred.unit})`, 'How close'];
+  const rows = bench.runs.map((r, i) => [i + 1,
+    ...concept.params.map((p) => (p.options ? fmtParam(p, r.inputs[p.key]) : r.inputs[p.key])),
+    ...concept.outputs.map((o) => formatNumber(r.outputs[o.key])),
+    r.prediction ?? '', predictionGap(concept, r)?.text ?? 'no guess']);
+  // Branded title rows first; the BOM makes Excel read °, Ω and ² correctly.
+  const lines = [[`${BRAND.name}: ${concept.title}`], [`Runs exported ${today()}`], [location.origin], [], header, ...rows];
+  const csv = `﻿${lines.map((row) => row.map(csvCell).join(',')).join('\r\n')}`;
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = h('a', { href: url, download: `hunch-${concept.id}-runs.csv` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  say('runsMsg', 'Downloaded. It opens in Excel or Google Sheets.');
+}
+
+/** A picture of the experiment as it is now, for the report. */
+function snapshot() {
+  try {
+    drawRest(); // render, then read the pixels in the same tick
+    return (view === '3d' ? canvas3d : canvas).toDataURL('image/png');
+  } catch {
+    return null;
+  }
+}
+
+function printReport() {
+  if (!bench.runs.length) return say('runsMsg', 'Run the experiment first, then save your lab report.', true);
+  const pred = predicted();
+  const f = bench.feedback;
+  const gaps = bench.runs.map((r) => predictionGap(concept, r)).filter(Boolean);
+  const shot = snapshot();
+  const section = (title, ...kids) => h('section', {}, h('h2', { text: title }), ...kids);
+  $('report').replaceChildren(...[
+    h('header', { class: 'r-head' },
+      h('img', { src: BRAND.mark, alt: '', width: 56, height: 41 }),
+      h('div', {}, h('p', { class: 'r-brand', text: BRAND.name }), h('p', { class: 'r-tag', text: BRAND.tagline })),
+      h('p', { class: 'r-date', text: today() })),
+    h('h1', { text: `Lab report: ${concept.title}` }),
+    h('p', { class: 'r-meta', text: `${concept.subject}, ${concept.topic}. ${concept.assumptions}` }),
+    section('Goal', h('p', { text: bench.activity.goal })),
+    shot ? h('img', { class: 'r-shot', src: shot, alt: `The experiment: ${captionFor(bench.runs.at(-1))}` }) : null,
+    section('Runs', h('table', {},
+      h('thead', {}, h('tr', {}, ['Run', 'Settings', 'My guess', 'Result', 'How close'].map((t) => h('th', { text: t })))),
+      h('tbody', {}, bench.runs.map((r, i) => h('tr', {},
+        h('td', { text: String(i + 1) }),
+        h('td', { text: concept.params.map((p) => fmtParam(p, r.inputs[p.key])).join(', ') }),
+        h('td', { text: r.prediction == null ? '' : fmtOut(pred, r.prediction) }),
+        h('td', { text: fmtOut(pred, r.outputs[concept.predict.key]) }),
+        h('td', { text: predictionGap(concept, r)?.text ?? 'no guess' })))))),
+    gaps.length > 1 ? h('p', { text: `My guesses: ${gaps.map((g) => (g.spotOn ? 'spot on' : `${g.pct} off`)).join(' → ')}` }) : null,
+    section('My explanation', h('p', { class: 'r-hand', text: $('explanation').value.trim() || 'Not written yet.' })),
+    f ? section('Lab partner feedback',
+      ...[f.verdict ? h('p', { class: 'r-verdict', text: VERDICT_TEXT[f.verdict] }) : null,
+        f.gotRight ? h('p', {}, h('b', { text: 'What I got right: ' }), f.gotRight) : null,
+        f.lookAgain ? h('p', {}, h('b', { text: f.verdict === 'solid' ? 'Go further: ' : 'Look again: ' }), f.lookAgain) : null,
+        f.hint ? h('p', {}, h('b', { text: 'Think about: ' }), f.hint) : null].filter(Boolean)) : null,
+    bench.quizResult ? section('Check your understanding', h('p', { text: `${bench.quizResult.score} of ${bench.activity.quiz.length} correct` })) : null,
+    h('footer', { class: 'r-foot', text: `Made with ${BRAND.name}, ${location.origin}. Every number comes from the simulator; the AI only judges the reasoning.` }),
+  ].filter(Boolean));
+  const title = document.title;
+  document.title = `Hunch lab report - ${concept.title}`; // the browser suggests this as the PDF file name
+  window.addEventListener('afterprint', () => { document.title = title; }, { once: true });
+  window.print();
+}
+$('csvBtn').addEventListener('click', downloadCsv);
+$('reportBtn').addEventListener('click', printReport);
+
 // ---------- show how dragging the 3D view works ----------
 let dragDemoTimer = 0;
 function playDragDemo() {
@@ -1058,9 +1138,9 @@ function playDragDemo() {
 $('dragHint').addEventListener('click', playDragDemo);
 
 // ---------- a short guided tour: first visit, or the Tour button ----------
-const TOUR_KEY = 'labloop.tour.v1';
+const TOUR_KEY = 'hunch.tour.v1';
 const TOUR = [
-  { target: '.bench-head', title: 'Welcome to LabLoop', text: 'A physics lab where you guess first, run the experiment, then explain what happened. This tour takes 30 seconds.' },
+  { target: '.bench-head', title: 'Welcome to Hunch', text: 'A physics lab where you guess first, run the experiment, then explain what happened. This tour takes 30 seconds.' },
   { target: '.stage-frame', title: 'Your experiment, in 3D', text: 'Drag to turn it all the way round, scroll to zoom, and double-click to reset. "Diagram" switches to a flat drawing.', show: playDragDemo },
   { target: '#params', title: 'Set it up', text: 'Drag the protractor to aim, slide the rocket for speed, and pick a planet.' },
   { target: '.predict', title: 'Guess first', text: 'Your guess becomes a see-through ghost in the experiment, and the gap to the real result is measured for you.' },

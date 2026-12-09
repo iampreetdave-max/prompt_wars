@@ -1,7 +1,7 @@
-﻿{
-  "name": "labloop",
+{
+  "name": "hunch",
   "version": "1.0.0",
-  "description": "LabLoop: a physics lab where students predict, run an experiment, and explain the result, with an AI lab partner on Cloudflare Workers AI.",
+  "description": "Hunch: a physics lab where students predict, run an experiment, and explain the result, with an AI lab partner on Cloudflare Workers AI.",
   "type": "module",
   "private": true,
   "engines": {

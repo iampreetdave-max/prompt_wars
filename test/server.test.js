@@ -15,7 +15,7 @@ const fakeAI = {
     return { choices: [{ message: { content: JSON.stringify(next) } }], usage: {} };
   },
 };
-const ASSETS = { fetch: () => new Response('<!doctype html><title>LabLoop</title>', { headers: { 'content-type': 'text/html' } }) };
+const ASSETS = { fetch: () => new Response('<!doctype html><title>Hunch</title>', { headers: { 'content-type': 'text/html' } }) };
 const env = { AI: fakeAI, ASSETS };
 const offline = { ASSETS };
 
@@ -34,7 +34,7 @@ test('health check and API security headers', async () => {
 
 test('non-API paths are served from static assets', async () => {
   const res = await worker.fetch(new Request('https://lab.test/'), env);
-  assert.match(await res.text(), /LabLoop/);
+  assert.match(await res.text(), /Hunch/);
 });
 
 test('unknown API routes and wrong methods are rejected', async () => {

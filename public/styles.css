@@ -1,4 +1,4 @@
-/* LabLoop: an engineering pad for the bench, a ruled school notebook for the thinking. */
+/* Hunch: an engineering pad for the bench, a ruled school notebook for the thinking. */
 :root {
   --paper: #eef2e6;
   --page: #fbfcf7;
@@ -48,8 +48,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 /* brand and tagline share one text baseline (the handwriting font sits higher if centred) */
 .brand-group { display: flex; align-items: baseline; gap: .9rem; flex: 1; min-width: 0; }
-.brand { display: inline-flex; align-items: baseline; gap: .45rem; font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; letter-spacing: -0.01em; }
-.brand-mark { width: 1.7rem; height: 1.1rem; color: var(--red); align-self: center; }
+.brand { display: inline-flex; align-items: baseline; gap: .5rem; font-weight: 700; font-size: 1.3rem; color: var(--ink); text-decoration: none; letter-spacing: -0.01em; }
+.brand-mark { width: 2.4rem; height: auto; align-self: center; }
 .tagline { font-family: var(--hand); font-size: 1.02rem; color: var(--graphite); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .menu-btn {
   display: inline-flex; align-items: center; gap: .45rem; min-height: 36px; padding: .25rem .85rem .25rem .6rem;
@@ -485,3 +485,28 @@ dialog::backdrop { background: rgba(27, 46, 85, .4); }
 
 /* no single orphaned word on the last line of a step, question or feedback */
 .steps li p, #quizForm legend, .feedback p, .goal { text-wrap: pretty; }
+
+/* ---------- the lab report: hidden on screen, the only thing printed ---------- */
+.report { display: none; }
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff; }
+  body > *:not(.report) { display: none !important; }
+  .report { display: block !important; color: #1b2e55; font: 400 10.5pt/1.45 Lexend, system-ui, sans-serif; }
+  .r-head { display: flex; align-items: center; gap: 10px; border-bottom: 2px solid #1b2e55; padding-bottom: 8px; }
+  .r-head img { width: 48px; height: auto; }
+  .r-brand { font-weight: 700; font-size: 18pt; line-height: 1.1; }
+  .r-tag { font-family: Kalam, cursive; color: #575b63; font-size: 11pt; }
+  .report .r-date { margin: 0 0 0 auto; color: #575b63; font-size: 9.5pt; }
+  .report h1 { font-size: 19pt; margin: 14px 0 2px; }
+  .r-meta { color: #575b63; font-size: 9pt; }
+  .report h2 { font-size: 12pt; margin: 14px 0 4px; padding-bottom: 2px; border-bottom: 1px solid rgba(27, 46, 85, .25); }
+  .report p { margin: 2px 0; }
+  .r-shot { display: block; width: auto; max-width: 100%; max-height: 82mm; margin: 10px auto 0; border: 1.5px solid #1b2e55; border-radius: 6px; }
+  .report table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  .report th, .report td { text-align: left; padding: 4px 6px; border: 0; border-bottom: 1px solid rgba(27, 46, 85, .2); box-shadow: none; }
+  .r-hand { font-family: Kalam, cursive; font-size: 12.5pt; }
+  .r-verdict { font-family: Kalam, cursive; font-weight: 700; font-size: 13pt; color: #b0302b; }
+  .r-foot { margin-top: 18px; padding-top: 6px; border-top: 1px solid rgba(27, 46, 85, .25); color: #575b63; font-size: 8.5pt; }
+  .report section { break-inside: avoid; }
+}

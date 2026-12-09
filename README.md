@@ -1,8 +1,10 @@
-# LabLoop: see how wrong your guess was, then work out why
+<img src="public/icons/hunch-mark.svg" alt="" width="64">
 
-**LabLoop shows a physics student their own guess as a ghost next to the real result, measures the gap, and then an AI lab partner helps them explain it, using the simulator's real numbers.**
+# Hunch: test your hunch, see what really happens
 
-**Live app:** https://labloop.iampreetdave.workers.dev &nbsp;·&nbsp; **Challenge:** Practical Learning Simulator (PromptWars x 7Blocks)
+**Hunch shows a physics student their own guess as a ghost next to the real result, measures the gap, and then an AI lab partner helps them explain it, using the simulator's real numbers.**
+
+**Live app:** https://hunch.iampreetdave.workers.dev &nbsp;·&nbsp; **Challenge:** Practical Learning Simulator (PromptWars x 7Blocks)
 
 ![The 60° launch lands at 35.3 m. The student's guess, a see-through ghost ball at 50 m, sits past it with a red "14.7 m too far (42%)" gap. The settings panel beside it has a protractor, a rocket speed slider and planet cards.](docs/experiment.jpeg)
 
@@ -10,7 +12,7 @@
 
 ## Who it is for
 
-Picture a student who is sure a steeper launch always goes farther, or that a heavier pendulum swings faster. Textbooks tell them the answer, and they nod and forget it. In LabLoop they commit to a number first. Then they watch the real ball land 14.7 m short of their ghost and explain the difference in their own words. The AI lab partner does not hand over the answer. It credits what they noticed, points at the one number to look at again, and asks a question.
+Picture a student who is sure a steeper launch always goes farther, or that a heavier pendulum swings faster. Textbooks tell them the answer, and they nod and forget it. In Hunch they commit to a number first. Then they watch the real ball land 14.7 m short of their ghost and explain the difference in their own words. The AI lab partner does not hand over the answer. It credits what they noticed, points at the one number to look at again, and asks a question.
 
 ## How it meets the judging criteria
 
@@ -45,14 +47,15 @@ The full prompt design is in [PROMPTS.md](PROMPTS.md).
 - **Brief requirements:** a concept library by subject, topic and difficulty; interactive controls; live results; guided experiments; explanation and feedback; knowledge checks; works on laptop and phone.
 - **Optional extras from the brief:** a predict-first challenge mode, teacher-created activities with share links, progress tracking, and accessibility (keyboard controls, live captions, screen-reader labels, reduced motion, readable contrast).
 - **A guided tour** shows first-time visitors (and judges) where everything is, with Back, Next and Skip.
+- **Take your work with you.** Save a branded lab report as a PDF: a snapshot of the experiment, every run with your guess and the gap, your explanation and the lab partner's feedback. Or download your runs as a CSV for Excel or Google Sheets.
 - **It does not break.** A slow model call gets a second copy after 8 seconds and the first answer wins. If the AI is unavailable, built-in hints take over and are labelled as built-in.
 
 ### For teachers
 The **For teachers** button turns a learning goal ("show that a heavier bob does not change the swing time") into a guided activity with checked questions, and shares it as one link with no accounts. An answer key can be shown under each question.
 
-| Ghost pendulum | Ghost ammeter needle | Guided tour | Teacher activity |
+| Ghost pendulum | Ghost ammeter needle | Guided tour | Lab report (PDF) |
 | --- | --- | --- | --- |
-| ![A pale "your guess" pendulum swings beside the real one while a chart on the wall traces both](docs/pendulum.jpeg) | ![A circuit board with glowing bulbs and an ammeter showing the real 2.40 A next to the 2.00 A guess](docs/circuit.jpeg) | ![The tour spotlights the 3D view: drag to turn, scroll to zoom](docs/tour.jpeg) | ![A generated activity about planet gravity with self-checked questions](docs/teacher-mode.jpg) |
+| ![A pale "your guess" pendulum swings beside the real one while a chart on the wall traces both](docs/pendulum.jpeg) | ![A circuit board with glowing bulbs and an ammeter showing the real 2.40 A next to the 2.00 A guess](docs/circuit.jpeg) | ![The tour spotlights the 3D view: drag to turn, scroll to zoom](docs/tour.jpeg) | ![A branded Hunch lab report with the experiment snapshot, runs, explanation and feedback](docs/report.jpeg) |
 
 ## Known limits
 

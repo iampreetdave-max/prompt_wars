@@ -4,7 +4,7 @@ Every runtime prompt lives in [`src/prompts.js`](src/prompts.js). The model is G
 
 ## The core rule: the model never does the arithmetic
 
-A tutor that gets the numbers wrong teaches the wrong physics. LabLoop separates the work:
+A tutor that gets the numbers wrong teaches the wrong physics. Hunch separates the work:
 
 | Job | Done by |
 | --- | --- |
@@ -90,7 +90,7 @@ The eval also drove two prompt changes: the working-note fields above, and a "go
 
 ## Prompts used during development
 
-LabLoop was planned and built with an AI coding agent. These are the instructions that shaped it, condensed:
+Hunch was planned and built with an AI coding agent. These are the instructions that shaped it, condensed:
 
 1. *"Read all four problem statements and the judging rules. Pick the hardest challenge, the one with the most room to stand out."* This led to the Practical Learning Simulator, chosen over the medical report, farming and space weather challenges.
 2. *"Plan a product where the student predicts, runs and explains, and the AI acts as a lab partner that never gives the answer away. The physics must be computed by code, never by the model."*
