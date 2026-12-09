@@ -22,7 +22,12 @@
       LabLoop
     </a>
     <p class="tagline">Predict it. Run it. Explain it.</p>
-    <button type="button" class="btn btn-quiet" id="teacherOpen">Teacher mode</button>
+    <fieldset class="roles">
+      <legend>I'm a</legend>
+      <label><input type="radio" name="role" value="student" checked><span>Student</span></label>
+      <label><input type="radio" name="role" value="self"><span>Self-learner</span></label>
+      <label><input type="radio" name="role" value="teacher"><span>Teacher</span></label>
+    </fieldset>
   </header>
 
   <div class="layout">
@@ -73,6 +78,7 @@
         <div class="run-row">
           <div class="step-tag" aria-hidden="true">2</div>
           <button type="submit" class="btn btn-ink" id="runBtn">Run experiment</button>
+          <button type="button" class="btn btn-quiet" id="replayBtn" disabled>Replay</button>
           <button type="button" class="btn btn-quiet" id="clearRuns">Clear runs</button>
         </div>
         <p id="runMessage" class="message" role="status"></p>
@@ -80,6 +86,17 @@
     </main>
 
     <aside class="notebook" aria-label="Lab notebook">
+      <section class="page teacher-tools" id="teacherTools" aria-labelledby="ttTitle" hidden>
+        <h2 id="ttTitle">Teacher tools</h2>
+        <p class="help">Turn a learning goal into a guided activity with checked questions, then share one link with your class. No accounts needed.</p>
+        <div class="row">
+          <button type="button" class="btn btn-ink" id="teacherOpen">Create an activity</button>
+          <button type="button" class="btn btn-quiet" id="shareCurrent">Copy link to this activity</button>
+        </div>
+        <label class="check"><input type="checkbox" id="answerKey"> Show the answer key under each question</label>
+        <p id="ttStatus" class="message" role="status"></p>
+      </section>
+
       <section class="page" id="activity" aria-labelledby="activityTitle">
         <p id="activityFrom" class="from" hidden>Activity from your teacher</p>
         <h2 id="activityTitle"></h2>
@@ -119,6 +136,7 @@
           </table>
         </div>
         <p id="runsEmpty" class="help">No runs yet. Your results will be logged here.</p>
+        <p id="trend" class="trend" hidden></p>
       </section>
 
       <section class="page" aria-labelledby="quizTitle">

@@ -322,3 +322,23 @@ dialog h2 { font-size: 1.5rem; margin-bottom: .5rem; padding-right: 4rem; }
 
 /* the bench takes focus after choosing an experiment (for screen readers); no ring needed */
 #bench:focus, #bench:focus-visible { outline: none; box-shadow: none; }
+
+/* ---------- roles in the header ---------- */
+.roles { display: flex; align-items: center; gap: .25rem; border: 1.5px solid var(--ink); border-radius: 999px; padding: 3px; margin: 0; background: var(--page); }
+.roles legend { float: left; padding: 0 .5rem 0 .6rem; font-size: .85rem; color: var(--graphite); }
+.roles label { display: inline-flex; cursor: pointer; }
+.roles input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.roles span { padding: .35rem .85rem; border-radius: 999px; font-weight: 600; font-size: .9rem; min-height: 32px; display: inline-flex; align-items: center; transition: background-color .15s ease, color .15s ease; }
+.roles input:checked + span { background: var(--ink); color: var(--page); }
+.roles input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 6px var(--marker); }
+@media (max-width: 820px) { .top { flex-wrap: wrap; } .roles { order: 3; width: 100%; justify-content: center; } }
+
+.teacher-tools { border-color: var(--ink); box-shadow: 3px 3px 0 var(--marker); }
+.qresult.key { color: var(--ink-2); border-left: 3px solid var(--marker); padding-left: .5rem; }
+
+/* learning you can see */
+.trend { font-size: .95rem; }
+.trend .label { font-weight: 700; }
+.trend .better { color: var(--good); }
+#runMessage.spot-on { color: var(--good); font-weight: 700; animation: pop .45s ease-out; }
+@keyframes pop { 0% { transform: scale(.92); } 60% { transform: scale(1.06); } 100% { transform: none; } }

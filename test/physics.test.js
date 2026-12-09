@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   projectile, projectilePath, pendulum, pendulumSwing, circuit,
-  CONCEPTS, conceptById, cleanValue, cleanSet, cleanInputs, cleanActivity,
+  CONCEPTS, conceptById, cleanValue, cleanSet, cleanInputs, cleanActivity, predictionGap,
 } from '../public/physics.js';
 
 const near = (a, b, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} is not within ${tol} of ${b}`);
@@ -86,6 +86,17 @@ test('every concept is complete and its built-in activity passes validation', ()
     assert.equal(a.quiz.length, c.activity.quiz.length, `${c.id} lost a quiz item`);
     assert.equal(c.hints.length, 3);
   }
+});
+
+test('predictionGap describes how far off a guess was, in the words students see', () => {
+  const c = conceptById('projectile');
+  const run = (prediction) => ({ inputs: {}, outputs: { range: 35.3 }, prediction });
+  assert.equal(predictionGap(c, run(null)), null);
+  assert.equal(predictionGap(c, run(50)).text, '14.7 m too far');
+  assert.equal(predictionGap(c, run(50)).pct, '42%');
+  assert.equal(predictionGap(c, run(20)).text, '15.3 m short');
+  assert.equal(predictionGap(c, run(37)).spotOn, true);
+  assert.equal(predictionGap(conceptById('pendulum'), { outputs: { period: 2.01 }, prediction: 1.5 }).text, '0.51 s too fast');
 });
 
 test('cleanValue snaps to the control grid and rejects anything outside it', () => {

@@ -7,12 +7,13 @@ import {
   SpriteMaterial, Sprite, BufferGeometry, Line, LineBasicMaterial, LineDashedMaterial, InstancedMesh,
   Object3D, SRGBColorSpace, DoubleSide, PCFShadowMap, GridHelper, Shape, ShapeGeometry, Fog, OrbitControls,
 } from './vendor/three.js';
-import { GRAVITY, formatNumber, pendulumSwing } from './physics.js';
+import { GRAVITY, formatNumber, pendulumSwing, predictionGap, conceptById } from './physics.js';
 
 const INK = '#1b2e55';
 const INK2 = '#3b5578';
 const GRAPHITE = '#575b63';
 const RED = '#b0302b';
+const GOOD = '#2c6a3a';
 const MARKER = '#f2d65a';
 const PAGE = '#fbfcf7';
 const PLANETS = {
@@ -130,18 +131,17 @@ const projectile = {
       group.add(tube);
     }
 
-    // your prediction: a pencil flag
+    // your prediction: a see-through ghost ball waiting where you think the real one will land
     if (prediction != null) {
       const x = prediction * k;
-      const pole = new Mesh(new CylinderGeometry(0.025, 0.025, 1.1, 8), mat(GRAPHITE));
-      pole.position.set(x, 0.55, 0);
-      const shape = new Shape();
-      shape.moveTo(0, 0); shape.lineTo(0.5, -0.15); shape.lineTo(0, -0.3);
-      const flag = new Mesh(new ShapeGeometry(shape), mat(MARKER, { side: DoubleSide }));
-      flag.position.set(x, 1.1, 0);
+      const ghost = new Mesh(new SphereGeometry(0.2, 32, 16), ghostMat());
+      ghost.position.set(x, 0.2, 0);
+      const spot = new Mesh(new RingGeometry(0.28, 0.33, 40), mat(GRAPHITE, { transparent: true, opacity: 0.6 }));
+      spot.rotation.x = -Math.PI / 2;
+      spot.position.set(x, 0.015, 0);
       const tag = label(`your guess ${formatNumber(prediction)} m`, { hand: true, size: 0.4, color: GRAPHITE });
-      tag.position.set(x, 1.45, 0);
-      group.add(pole, flag, tag);
+      tag.position.set(x, 0.7, 0);
+      group.add(ghost, spot, tag);
     }
 
     let update = () => {};
@@ -166,6 +166,17 @@ const projectile = {
       const peak = label(`peak ${formatNumber(maxHeight)} m`, { size: 0.36 });
       peak.position.set(apexX * k, maxHeight * k + 0.45, 0);
       after.add(ring, landed, peak, dashed([new Vector3(apexX * k, maxHeight * k, 0), new Vector3(apexX * k, 0, 0)]));
+      // the gap between your guess and reality, measured like a dimension line
+      const gap = predictionGap(conceptById('projectile'), current);
+      if (gap) {
+        const z = -0.75;
+        const color = gap.spotOn ? GOOD : RED;
+        if (gap.spotOn) ring.material.color.set(GOOD);
+        else after.add(dimension(current.prediction * k, range * k, z, color));
+        const note = label(gap.spotOn ? 'spot on!' : `${gap.text} (${gap.pct})`, { size: 0.42, color, weight: 700 });
+        note.position.set(gap.spotOn ? range * k : ((current.prediction + range) / 2) * k, gap.spotOn ? 0.95 : 1.5, z);
+        after.add(note);
+      }
       group.add(after);
 
       const dur = flightSeconds(current);
@@ -198,6 +209,23 @@ const projectile = {
     return { group, update, sky: look.sky };
   },
 };
+
+/** See-through stand-in for the student's prediction. */
+const ghostMat = () => new MeshStandardMaterial({ color: '#6f84b3', transparent: true, opacity: 0.5, depthWrite: false, roughness: 0.3 });
+
+/** A dimension line along the ground from x1 to x2 with end stops. */
+function dimension(x1, x2, z, color) {
+  const g = new Group();
+  const m = new LineBasicMaterial({ color });
+  const seg = (a, b) => new Line(new BufferGeometry().setFromPoints([a, b]), m);
+  g.add(seg(new Vector3(x1, 0.03, z), new Vector3(x2, 0.03, z)),
+    seg(new Vector3(x1, 0.03, z - 0.18), new Vector3(x1, 0.03, z + 0.18)),
+    seg(new Vector3(x2, 0.03, z - 0.18), new Vector3(x2, 0.03, z + 0.18)));
+  const bar = new Mesh(new BoxGeometry(Math.abs(x2 - x1), 0.02, 0.06), mat(color));
+  bar.position.set((x1 + x2) / 2, 0.02, z);
+  g.add(bar);
+  return g;
+}
 
 function curveOf(run, k) {
   const { angle, speed, height, gravity } = run.inputs;
@@ -289,16 +317,37 @@ const pendulum = {
 
     const run = current;
     const swingData = run ? swingOf(run) : null;
+
+    // a ghost pendulum swinging at the speed you predicted, drifting out of step with the real one
+    let ghost = null;
+    if (run && prediction > 0) {
+      ghost = new Group();
+      ghost.position.set(0, pivotY, 0);
+      const gString = new Mesh(new CylinderGeometry(0.012, 0.012, L, 6), ghostMat());
+      gString.position.y = -L / 2;
+      const gBob = new Mesh(new SphereGeometry(r, 32, 16), ghostMat());
+      gBob.position.y = -L;
+      const gTag = label('your guess', { hand: true, size: 0.3, color: GRAPHITE, bg: null });
+      gTag.position.set(-(r + 0.55), -L, 0);
+      ghost.add(gString, gBob, gTag);
+      group.add(ghost);
+    }
+
     const update = ({ t }) => {
       let theta = A;
-      if (swingData && t !== Infinity) theta = swingData.pts[Math.min(swingData.pts.length - 1, Math.round(t / swingData.dt))].theta;
+      if (swingData && t !== Infinity) theta = thetaAt(swingData, t);
       swing.rotation.z = theta;
+      if (ghost) ghost.rotation.z = t === Infinity ? A : thetaAt(swingData, ghostTime(t, run.outputs.period, prediction));
       drawTrace(chart.getContext('2d'), swingData, run, A, t, prediction);
       tex.needsUpdate = true;
     };
     return { group, update, sky: '#eef2e6' };
   },
 };
+
+const thetaAt = (s, t) => s.pts[Math.min(s.pts.length - 1, Math.max(0, Math.round(t / s.dt)))].theta;
+/** The swing is periodic, so a pendulum with period P is the real one with time scaled by T / P. */
+const ghostTime = (t, T, P) => ((t * T) / P) % T;
 
 function drawTrace(ctx, swing, run, A, t, prediction) {
   const W = 1024;
@@ -340,12 +389,32 @@ function drawTrace(ctx, swing, run, A, t, prediction) {
     ctx.beginPath(); ctx.moveTo(xs(n * T), top); ctx.lineTo(xs(n * T), bot); ctx.stroke();
     if (n === 1) { ctx.fillStyle = INK; ctx.fillText(`one swing = ${formatNumber(T)} s`, Math.min(xs(T) + 12, W - 470), top - 14); }
   }
-  if (prediction != null) {
+  if (prediction > 0) {
+    // the ghost's trace in pencil, then the gap between the two periods
+    ctx.setLineDash([14, 10]); ctx.strokeStyle = 'rgba(87,91,99,0.75)'; ctx.lineWidth = 5;
+    ctx.beginPath();
+    let started = false;
+    for (const p of swing.pts) {
+      if (p.t > t) break;
+      const y = ys(thetaAt(swing, ghostTime(p.t, T, prediction)));
+      if (!started) { ctx.moveTo(xs(p.t), y); started = true; } else ctx.lineTo(xs(p.t), y);
+    }
+    ctx.stroke();
     const x = xs(Math.min(prediction, swing.span));
-    ctx.setLineDash([12, 10]); ctx.strokeStyle = GRAPHITE; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bot); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = GRAPHITE; ctx.font = '400 50px Kalam, cursive';
-    ctx.fillText(`your guess ${formatNumber(prediction)} s`, Math.min(Math.max(x - 170, 10), W - 420), bot + 52);
+    if (t >= T) {
+      const gap = predictionGap(conceptById('pendulum'), run);
+      const color = gap.spotOn ? GOOD : RED;
+      ctx.strokeStyle = color; ctx.lineWidth = 5;
+      const y = bot + 14;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(xs(T), y); ctx.moveTo(x, y - 10); ctx.lineTo(x, y + 10); ctx.moveTo(xs(T), y - 10); ctx.lineTo(xs(T), y + 10); ctx.stroke();
+      ctx.fillStyle = color; ctx.font = '700 44px Lexend, sans-serif';
+      const text = gap.spotOn ? `your guess ${formatNumber(prediction)} s: spot on!` : `your guess ${formatNumber(prediction)} s: ${gap.text}`;
+      ctx.fillText(text, Math.min(Math.max((x + xs(T)) / 2 - 260, 10), W - 640), bot + 66);
+    } else {
+      ctx.fillStyle = GRAPHITE; ctx.font = '400 50px Kalam, cursive';
+      ctx.fillText(`your guess ${formatNumber(prediction)} s`, Math.min(Math.max(x - 170, 10), W - 420), bot + 60);
+    }
   }
 }
 
@@ -443,16 +512,22 @@ const circuit = {
       }
     });
 
-    if (out) {
-      const total = label(`${formatNumber(out.current)} A from the battery`, { size: 0.36 });
-      total.position.set(x0 + 2.1, 0.15, zB + 0.75);
-      group.add(total);
-    }
-    if (prediction != null) {
-      const guess = label(`your guess ${formatNumber(prediction)} A`, { hand: true, size: 0.42, color: GRAPHITE });
-      guess.position.set(x0 + 2.1, 0.15, zB + (out ? 1.35 : 0.75));
-      group.add(guess);
-    }
+    // an ammeter on the board: ink needle = the real current, ghost needle = your guess
+    const dial = document.createElement('canvas');
+    dial.width = 640;
+    dial.height = 400;
+    const dialTex = new CanvasTexture(dial);
+    dialTex.colorSpace = SRGBColorSpace;
+    const meter = new Group();
+    const face = new Mesh(new PlaneGeometry(2.7, 1.69), new MeshStandardMaterial({ map: dialTex, roughness: 0.8 }));
+    const case_ = new Mesh(new BoxGeometry(2.9, 1.89, 0.14), mat(INK));
+    case_.position.z = -0.08;
+    meter.add(case_, face);
+    meter.position.set(x0 + 1.55, 1.0, zB + 0.95);
+    meter.rotation.x = -0.6;
+    meter.traverse((o) => { o.castShadow = true; });
+    group.add(meter);
+    const gap = out && current.prediction != null ? predictionGap(conceptById('circuit'), current) : null;
 
     // moving charge (conventional current), speed on a log scale
     const dots = new InstancedMesh(new SphereGeometry(0.075, 10, 8), mat(RED, { emissive: new Color(RED), emissiveIntensity: 0.4 }), 320);
@@ -460,6 +535,9 @@ const circuit = {
     group.add(dots);
     const dummy = new Object3D();
     const update = ({ t }) => {
+      const swing = t === Infinity ? 1 : 1 - (1 - Math.min(1, t / 0.9)) ** 3; // needle eases up to the reading
+      drawMeter(dial.getContext('2d'), out ? out.current * swing : null, prediction, swing === 1 ? gap : null);
+      dialTex.needsUpdate = true;
       if (!out) { dots.count = 0; return; }
       const time = t === Infinity ? 5 : t;
       let n = 0;
@@ -479,6 +557,59 @@ const circuit = {
     return { group, update, sky: '#eef2e6' };
   },
 };
+
+/** The ammeter face: a 180° scale, the real needle in ink and the guess as a ghost needle. */
+function drawMeter(ctx, amps, guess, gap) {
+  const W = 640;
+  const H = 400;
+  ctx.fillStyle = PAGE;
+  ctx.fillRect(0, 0, W, H);
+  const top = Math.max(amps ?? 0, guess ?? 0, 0.1) * 1.2;
+  const max = [0.5, 1, 2, 5, 10, 20, 50, 100].find((m) => m >= top) ?? 100;
+  const cx = W / 2;
+  const cy = 250;
+  const R = 200;
+  const angle = (v) => Math.PI - (Math.min(v, max) / max) * Math.PI;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = INK; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(cx, cy, R, Math.PI, 0); ctx.stroke();
+  for (let i = 0; i <= 10; i++) {
+    const a = Math.PI - (i / 10) * Math.PI;
+    const r1 = i % 5 === 0 ? R - 34 : R - 20;
+    ctx.lineWidth = i % 5 === 0 ? 5 : 3;
+    ctx.beginPath(); ctx.moveTo(cx + R * Math.cos(a), cy - R * Math.sin(a)); ctx.lineTo(cx + r1 * Math.cos(a), cy - r1 * Math.sin(a)); ctx.stroke();
+  }
+  ctx.fillStyle = GRAPHITE; ctx.font = '600 34px Lexend, sans-serif'; ctx.textAlign = 'center';
+  for (const v of [0, max / 2, max]) {
+    const a = angle(v);
+    ctx.fillText(tick(v), cx + (R - 64) * Math.cos(a), cy - (R - 64) * Math.sin(a) + 10);
+  }
+  const needle = (v, color, width, dash) => {
+    const a = angle(v);
+    ctx.setLineDash(dash); ctx.strokeStyle = color; ctx.lineWidth = width;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + (R - 14) * Math.cos(a), cy - (R - 14) * Math.sin(a)); ctx.stroke();
+    ctx.setLineDash([]);
+  };
+  if (gap && !gap.spotOn) {
+    // shade the gap between guess and reading
+    ctx.fillStyle = 'rgba(176,48,43,0.18)';
+    const a1 = angle(guess);
+    const a2 = angle(amps);
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R - 4, -Math.max(a1, a2), -Math.min(a1, a2)); ctx.closePath(); ctx.fill();
+  }
+  if (guess != null) needle(guess, 'rgba(87,91,99,0.6)', 8, [16, 12]);
+  if (amps != null) needle(amps, RED, 9, []);
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.fill();
+  ctx.textAlign = 'left';
+  ctx.font = '700 54px Lexend, sans-serif'; ctx.fillStyle = INK;
+  ctx.fillText(amps == null ? 'battery current' : `${formatNumber(amps)} A`, 24, H - 76);
+  if (guess != null) { ctx.font = '400 46px Kalam, cursive'; ctx.fillStyle = GRAPHITE; ctx.fillText(`your guess ${formatNumber(guess)} A`, 24, H - 24); }
+  if (gap) {
+    ctx.textAlign = 'right'; ctx.font = '700 46px Lexend, sans-serif'; ctx.fillStyle = gap.spotOn ? GOOD : RED;
+    ctx.fillText(gap.spotOn ? 'spot on!' : gap.text, W - 24, H - 24);
+  }
+  ctx.textAlign = 'left';
+}
 
 const VIEWS = { projectile, pendulum, circuit };
 

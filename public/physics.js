@@ -109,7 +109,7 @@ export const CONCEPTS = [
       { key: 'maxHeight', label: 'Highest point', unit: 'm' },
       { key: 'flightTime', label: 'Time in the air', unit: 's' },
     ],
-    predict: { key: 'range', question: 'How far from the launcher will the ball land?' },
+    predict: { key: 'range', question: 'How far from the launcher will the ball land?', over: 'too far', under: 'short' },
     misconceptions: [
       { id: 'steeper_farther', text: 'A steeper launch always sends the ball farther.' },
       { id: 'heavier_farther', text: 'A heavier ball would fall faster or fly a different distance.' },
@@ -173,7 +173,7 @@ export const CONCEPTS = [
       { key: 'maxSpeed', label: 'Top speed', unit: 'm/s' },
       { key: 'energy', label: 'Swing energy', unit: 'J' },
     ],
-    predict: { key: 'period', question: 'How long will one full swing, there and back, take?' },
+    predict: { key: 'period', question: 'How long will one full swing, there and back, take?', over: 'too slow', under: 'too fast' },
     misconceptions: [
       { id: 'mass_changes_period', text: 'A heavier bob swings faster or slower.' },
       { id: 'period_linear_length', text: 'Doubling the string length doubles the swing time.' },
@@ -239,7 +239,7 @@ export const CONCEPTS = [
       { key: 'p1', label: 'Bulb A power', unit: 'W' },
       { key: 'p2', label: 'Bulb B power', unit: 'W' },
     ],
-    predict: { key: 'current', question: 'How much current will flow out of the battery?' },
+    predict: { key: 'current', question: 'How much current will flow out of the battery?', over: 'too high', under: 'too low' },
     misconceptions: [
       { id: 'current_used_up', text: 'Current gets used up by the first bulb, so less reaches the second.' },
       { id: 'constant_current', text: 'A battery always pushes out the same current, whatever is connected.' },
@@ -291,6 +291,21 @@ export function formatParam(param, value) {
   if (param.options) return (param.options.find((o) => o.value === value)?.label ?? String(value)).split(' (')[0];
   const n = Number(value).toFixed(decimals(param.step));
   return param.unit === '°' ? `${n}°` : `${n} ${param.unit}`;
+}
+
+/**
+ * How far a prediction was from the result, in words a student reads on the screen:
+ * { diff, ratio, spotOn, text: '14.7 m short' or 'spot on', pct: '42%' }. Null without a prediction.
+ */
+export function predictionGap(concept, run) {
+  if (run.prediction == null) return null;
+  const actual = run.outputs[concept.predict.key];
+  const diff = run.prediction - actual;
+  const ratio = diff / actual;
+  const unit = concept.outputs.find((o) => o.key === concept.predict.key).unit;
+  const spotOn = Math.abs(ratio) <= 0.1;
+  const words = diff > 0 ? concept.predict.over : concept.predict.under;
+  return { diff, ratio, spotOn, text: spotOn ? 'spot on' : `${formatNumber(Math.abs(diff))} ${unit} ${words}`, pct: `${Math.round(Math.abs(ratio) * 100)}%` };
 }
 
 /** One number format for the screen and for the model, so both see the same figures. */

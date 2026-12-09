@@ -1,5 +1,5 @@
 import {
-  CONCEPTS, GRAVITY, conceptById, cleanInputs, cleanActivity, formatNumber, formatParam as fmtParam,
+  CONCEPTS, GRAVITY, conceptById, cleanInputs, cleanActivity, formatNumber, formatParam as fmtParam, predictionGap,
   projectilePath, pendulumSwing,
 } from './physics.js';
 
@@ -295,7 +295,8 @@ function captionFor(run) {
   } else {
     text = `${f('voltage')} battery with bulbs of ${f('r1')} and ${f('r2')} in ${i.layout}: ${out('current')} flows from the battery; bulb A carries ${out('i1')} and bulb B ${out('i2')}.`;
   }
-  if (run.prediction != null) text += ` You guessed ${fmtOut(predicted(), run.prediction)}: ${offText(offBy(run))}.`;
+  const gap = predictionGap(concept, run);
+  if (gap) text += ` You guessed ${fmtOut(predicted(), run.prediction)}: ${gap.spotOn ? 'spot on' : `${gap.text} (${gap.pct} off)`}.`;
   return text;
 }
 
@@ -326,7 +327,16 @@ function runExperiment(e) {
   renderReadouts(run, 'Last run');
   setCaption(captionFor(run));
   renderRuns();
-  say('runMessage', prediction == null ? 'Run logged. What do you notice?' : `Run logged. Your guess was ${offText(err)}. Now explain why in the notebook.`);
+  const gap = predictionGap(concept, run);
+  say('runMessage', !gap ? 'Run logged. What do you notice?'
+    : gap.spotOn ? 'Spot on! Your guess was within 10%. Can you explain why it works?'
+      : `Your guess was ${gap.text} (${gap.pct} off). Now explain what happened in the notebook.`);
+  $('runMessage').classList.toggle('spot-on', Boolean(gap?.spotOn));
+  replay(run);
+}
+
+/** Show a run: scroll the experiment into view and animate it. */
+function replay(run) {
   rest = { current: run };
   reveal(document.querySelector('.stage-frame'));
   animate(run);
@@ -352,6 +362,19 @@ function renderRuns() {
   $('runsTable').tBodies[0].replaceChildren(...rows.reverse());
   $('runsTable').hidden = rows.length === 0;
   $('runsEmpty').hidden = rows.length > 0;
+  $('replayBtn').disabled = rows.length === 0;
+
+  // Learning you can see: how far off each guess was, oldest to newest.
+  const gaps = bench.runs.map((r) => predictionGap(concept, r)).filter(Boolean).slice(-5);
+  $('trend').hidden = gaps.length < 2;
+  if (gaps.length >= 2) {
+    const first = Math.abs(gaps[0].ratio);
+    const last = Math.abs(gaps.at(-1).ratio);
+    $('trend').replaceChildren(
+      h('span', { class: 'label', text: 'Your guesses: ' }),
+      gaps.map((g) => (g.spotOn ? 'spot on' : `${g.pct} off`)).join(' → '),
+      last < first ? h('b', { class: 'better', text: ' Getting closer.' }) : null);
+  }
 }
 
 // ---------- canvas drawing ----------
@@ -519,12 +542,13 @@ function drawProjectile({ inputs, runs, current, t, prediction }) {
     text(`${setup.angle}°, ${setup.speed} m/s`, ax + 8, ay - 4, { font: `400 16px ${HAND}`, color: C.ink2 });
   }
 
-  // your prediction, in pencil
+  // your prediction: a pencilled ghost ball where you think it lands
   if (prediction != null) {
     const px = X(prediction);
-    pencil(); line(px - 7, Y(0) - 7, px + 7, Y(0) + 7); line(px - 7, Y(0) + 7, px + 7, Y(0) - 7);
-    ctx.setLineDash([]);
-    text(`your guess ${formatNumber(prediction)} m`, px, Y(0) - 14, { font: `400 16px ${HAND}`, color: C.graphite, align: 'center' });
+    ctx.beginPath(); ctx.arc(px, Y(0) - 7, 7, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(138,156,194,0.45)'; ctx.fill();
+    pencil(); ctx.stroke(); ctx.setLineDash([]);
+    text(`your guess ${formatNumber(prediction)} m`, px, Y(0) - 22, { font: `400 16px ${HAND}`, color: C.graphite, align: 'center' });
   }
 
   // this run, in ink
@@ -540,6 +564,18 @@ function drawProjectile({ inputs, runs, current, t, prediction }) {
       ctx.setLineDash([]);
       text(`peak ${formatNumber(current.outputs.maxHeight)} m`, top.x + 6, top.y - 8, { font: `700 13px ${FONT}` });
       text(`landed ${formatNumber(current.outputs.range)} m`, X(current.outputs.range), Y(0) + 34, { font: `700 14px ${FONT}`, align: 'center' });
+      // the gap between guess and landing, as a dimension line above the ground
+      const gap = predictionGap(concept, current);
+      if (gap && !gap.spotOn) {
+        const a = X(current.prediction);
+        const b = X(current.outputs.range);
+        const y = Y(0) - 40;
+        ctx.strokeStyle = C.red; ctx.lineWidth = 2; ctx.setLineDash([]);
+        line(a, y, b, y); line(a, y - 6, a, y + 6); line(b, y - 6, b, y + 6);
+        text(`${gap.text} (${gap.pct})`, (a + b) / 2, y - 8, { font: `700 13px ${FONT}`, color: C.red, align: 'center' });
+      } else if (gap) {
+        text('spot on!', X(current.outputs.range), Y(0) - 40, { font: `700 15px ${FONT}`, color: '#2c6a3a', align: 'center' });
+      }
     }
   }
 }
@@ -824,6 +860,31 @@ async function askPartner(body, btn, label, youSaid) {
   }
 }
 
+// ---------- roles: the three users the challenge names ----------
+
+const ROLE_KEY = 'labloop.role.v1';
+const ROLE_NOTES = {
+  student: 'Student: predict before every run, then explain what happened.',
+  self: 'Self-learner: results change live as you move the sliders. Tick challenge mode to test yourself.',
+  teacher: 'Teacher: build an activity for your class, share it, or show the answer key.',
+};
+function role() { return document.querySelector('input[name="role"]:checked')?.value ?? 'student'; }
+function showKey() { return role() === 'teacher' && $('answerKey').checked; }
+
+function applyRole(r, { announce = true } = {}) {
+  const input = document.querySelector(`input[name="role"][value="${r}"]`);
+  if (!input) return;
+  input.checked = true;
+  $('teacherTools').hidden = r !== 'teacher';
+  const wasLive = live();
+  if (r === 'self') $('challenge').checked = false;
+  if (r === 'student') $('challenge').checked = true;
+  try { localStorage.setItem(ROLE_KEY, r); } catch { /* storage blocked */ }
+  renderQuiz();
+  if (live() !== wasLive) onInputsChanged(); // only redraw when the mode really changed
+  if (announce) say('runMessage', ROLE_NOTES[r]);
+}
+
 // ---------- notebook: knowledge check ----------
 
 function renderQuiz() {
@@ -835,7 +896,8 @@ function renderQuiz() {
       ...q.options.map((o, j) => h('label', {},
         h('input', { type: 'radio', name: `q${i}`, value: j, required: true, checked: result?.picked[i] === j }),
         h('span', { text: o }))),
-      result ? h('p', { class: `qresult ${result.picked[i] === q.answer ? 'right' : 'wrong'}`, text: `${result.picked[i] === q.answer ? 'Correct.' : `Not quite. The answer is “${q.options[q.answer]}”.`} ${q.why}` }) : null)),
+      result ? h('p', { class: `qresult ${result.picked[i] === q.answer ? 'right' : 'wrong'}`, text: `${result.picked[i] === q.answer ? 'Correct.' : `Not quite. The answer is “${q.options[q.answer]}”.`} ${q.why}` }) : null,
+      !result && showKey() ? h('p', { class: 'qresult key', text: `Answer key: “${q.options[q.answer]}”. ${q.why}` }) : null)),
     quiz.length ? h('button', { type: 'submit', class: 'btn btn-ink' }, result ? 'Check again' : 'Check my answers') : h('p', { class: 'help', text: 'No questions for this activity.' }),
   );
   say('quizScore', result ? `You got ${result.score} of ${quiz.length}.` : '');
@@ -948,6 +1010,18 @@ $('askForm').addEventListener('submit', (e) => {
 });
 $('quizForm').addEventListener('submit', checkQuiz);
 $('teacherOpen').addEventListener('click', openTeacher);
+$('replayBtn').addEventListener('click', () => { const last = bench.runs.at(-1); if (last) replay(last); });
+$('answerKey').addEventListener('change', renderQuiz);
+$('shareCurrent').addEventListener('click', async () => {
+  const url = `${location.origin}/#a=${toB64u(JSON.stringify({ c: concept.id, a: bench.activity }))}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    say('ttStatus', 'Link copied. Students who open it get this activity.');
+  } catch {
+    say('ttStatus', `Copy this link: ${url}`);
+  }
+});
+for (const input of document.querySelectorAll('input[name="role"]')) input.addEventListener('change', () => applyRole(input.value));
 $('teacherForm').addEventListener('submit', createActivity);
 $('tCopy').addEventListener('click', copyLink);
 $('tOpen').addEventListener('click', openDraft);
@@ -975,3 +1049,6 @@ init3D();
 document.fonts?.ready.then(() => { if (!anim) drawRest(); });
 
 if (!loadFromHash()) selectConcept(CONCEPTS[0].id);
+let savedRole = 'student';
+try { savedRole = localStorage.getItem(ROLE_KEY) || 'student'; } catch { /* storage blocked: default role */ }
+applyRole(savedRole, { announce: false });
