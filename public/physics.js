@@ -5,10 +5,10 @@
 
 export const GRAVITY = { earth: 9.81, moon: 1.62, mars: 3.71, jupiter: 24.79 };
 const PLANETS = [
-  { value: 'earth', label: 'Earth (9.81 m/s²)' },
-  { value: 'moon', label: 'Moon (1.62 m/s²)' },
-  { value: 'mars', label: 'Mars (3.71 m/s²)' },
-  { value: 'jupiter', label: 'Jupiter (24.79 m/s²)' },
+  { value: 'earth', label: 'Earth (9.81 m/s²)', icon: '/icons/earth.svg' },
+  { value: 'moon', label: 'Moon (1.62 m/s²)', icon: '/icons/moon.svg' },
+  { value: 'mars', label: 'Mars (3.71 m/s²)', icon: '/icons/mars.svg' },
+  { value: 'jupiter', label: 'Jupiter (24.79 m/s²)', icon: '/icons/jupiter.svg' },
 ];
 const RAD = Math.PI / 180;
 
@@ -99,8 +99,8 @@ export const CONCEPTS = [
     assumptions: 'No air resistance. The ball lands on flat ground at height 0.',
     compute: projectile,
     params: [
-      { key: 'angle', label: 'Launch angle', unit: '°', min: 5, max: 85, step: 1, value: 45 },
-      { key: 'speed', label: 'Launch speed', unit: 'm/s', min: 5, max: 40, step: 1, value: 20 },
+      { key: 'angle', label: 'Launch angle', unit: '°', min: 5, max: 85, step: 1, value: 45, ui: 'protractor' },
+      { key: 'speed', label: 'Launch speed', unit: 'm/s', min: 5, max: 40, step: 1, value: 20, ui: 'rocket' },
       { key: 'height', label: 'Launch height', unit: 'm', min: 0, max: 20, step: 1, value: 0 },
       { key: 'gravity', label: 'Planet', options: PLANETS, value: 'earth' },
     ],
@@ -165,7 +165,7 @@ export const CONCEPTS = [
     params: [
       { key: 'length', label: 'String length', unit: 'm', min: 0.2, max: 3, step: 0.1, value: 1 },
       { key: 'mass', label: 'Bob mass', unit: 'kg', min: 0.1, max: 5, step: 0.1, value: 1 },
-      { key: 'amplitude', label: 'Release angle', unit: '°', min: 5, max: 80, step: 1, value: 10 },
+      { key: 'amplitude', label: 'Release angle', unit: '°', min: 5, max: 80, step: 1, value: 10, ui: 'protractor-down' },
       { key: 'gravity', label: 'Planet', options: PLANETS, value: 'earth' },
     ],
     outputs: [
@@ -229,7 +229,7 @@ export const CONCEPTS = [
       { key: 'voltage', label: 'Battery voltage', unit: 'V', min: 1.5, max: 24, step: 0.5, value: 12 },
       { key: 'r1', label: 'Bulb A resistance', unit: 'Ω', min: 1, max: 100, step: 1, value: 10 },
       { key: 'r2', label: 'Bulb B resistance', unit: 'Ω', min: 1, max: 100, step: 1, value: 10 },
-      { key: 'layout', label: 'Wiring', options: [{ value: 'series', label: 'Series (one path)' }, { value: 'parallel', label: 'Parallel (two paths)' }], value: 'series' },
+      { key: 'layout', label: 'Wiring', options: [{ value: 'series', label: 'Series (one path)', icon: '/icons/series.svg' }, { value: 'parallel', label: 'Parallel (two paths)', icon: '/icons/parallel.svg' }], value: 'series' },
     ],
     outputs: [
       { key: 'current', label: 'Current from the battery', unit: 'A' },

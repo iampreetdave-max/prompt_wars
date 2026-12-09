@@ -39,7 +39,15 @@
       </div>
 
       <figure class="stage">
-        <canvas id="stage" role="img" aria-label="Experiment view"></canvas>
+        <div class="stage-frame">
+          <canvas id="stage" role="img" aria-label="Experiment view"></canvas>
+          <canvas id="stage3d" role="img" aria-label="Experiment view in 3D" hidden></canvas>
+          <div class="view-toggle" id="viewToggle" role="group" aria-label="View" hidden>
+            <button type="button" id="view3d" aria-pressed="true">3D</button>
+            <button type="button" id="view2d" aria-pressed="false">Diagram</button>
+          </div>
+          <p class="drag-hint" id="dragHint" hidden>Drag to turn the view</p>
+        </div>
         <figcaption id="caption" class="caption" aria-live="polite"></figcaption>
       </figure>
 

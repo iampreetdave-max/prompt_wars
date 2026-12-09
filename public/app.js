@@ -127,23 +127,43 @@ function selectConcept(id, { activity, fromTeacher = false } = {}) {
   onInputsChanged();
 }
 
+// ---------- controls: sliders, a draggable protractor, picture chips ----------
+
+const widgets = {};
+const fillOf = (p, v) => `${((v - p.min) / (p.max - p.min)) * 100}%`;
+
 function renderParams() {
   $('params').replaceChildren(...concept.params.map((p) => {
     const id = `p-${p.key}`;
     if (p.options) {
+      const icons = p.options.some((o) => o.icon);
       return h('div', { class: 'param' }, h('fieldset', {},
         h('legend', { text: p.label }),
-        h('div', { class: 'chips' }, p.options.map((o) => h('label', {},
-          h('input', { type: 'radio', name: id, value: o.value, checked: bench.inputs[p.key] === o.value, onchange: () => setInput(p.key, o.value) }),
-          h('span', { text: o.label }))))));
+        h('div', { class: icons ? 'chips with-icons' : 'chips' }, p.options.map((o) => {
+          const [name, detail] = o.label.replace(/\)$/, '').split(' (');
+          return h('label', {},
+            h('input', { type: 'radio', name: id, value: o.value, checked: bench.inputs[p.key] === o.value, onchange: () => setInput(p.key, o.value) }),
+            h('span', {},
+              o.icon ? h('img', { src: o.icon, alt: '', width: 30, height: 30 }) : null,
+              h('b', { text: name }),
+              detail ? h('small', { text: detail }) : null));
+        }))));
     }
     const value = fmtParam(p, bench.inputs[p.key]);
-    return h('div', { class: 'param' },
-      h('label', { for: id }, h('span', { text: p.label }), h('output', { id: `${id}-out`, for: id, text: value })),
-      h('input', {
-        type: 'range', id, min: p.min, max: p.max, step: p.step, value: bench.inputs[p.key], 'aria-valuetext': value,
-        oninput: (e) => setInput(p.key, Number(e.target.value)),
-      }));
+    const head = h('label', { for: id }, h('span', { text: p.label }), h('output', { id: `${id}-out`, for: id, text: value }));
+    if (p.ui?.startsWith('protractor')) {
+      const w = protractor(p, id, bench.inputs[p.key], (v) => setInput(p.key, v));
+      widgets[p.key] = w;
+      return h('div', { class: 'param param-protractor' }, head, w.el);
+    }
+    widgets[p.key] = null;
+    const input = h('input', {
+      type: 'range', id, min: p.min, max: p.max, step: p.step, value: bench.inputs[p.key], 'aria-valuetext': value,
+      class: p.ui === 'rocket' ? 'rocket' : null,
+      oninput: (e) => setInput(p.key, Number(e.target.value)),
+    });
+    input.style.setProperty('--fill', fillOf(p, bench.inputs[p.key]));
+    return h('div', { class: 'param' }, head, input);
   }));
 }
 
@@ -153,9 +173,80 @@ function setInput(key, value) {
   if (!p.options) {
     const text = fmtParam(p, bench.inputs[key]);
     $(`p-${key}-out`).textContent = text;
-    $(`p-${key}`).setAttribute('aria-valuetext', text);
+    const el = $(`p-${key}`);
+    el.setAttribute('aria-valuetext', text);
+    if (widgets[key]) widgets[key].set(bench.inputs[key]);
+    else el.style.setProperty('--fill', fillOf(p, bench.inputs[key]));
   }
   onInputsChanged();
+}
+
+/**
+ * A protractor you can drag (or use with arrow keys). "protractor" measures from the
+ * ground up (launch angle); "protractor-down" measures from straight down (pendulum release).
+ */
+function protractor(p, id, value, onChange) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const s = (tag, attrs = {}) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
+  const down = p.ui === 'protractor-down';
+  const R = 100;
+  const C = down ? { x: 16, y: 14 } : { x: 16, y: 120 };
+  const at = (deg, r = R) => {
+    const a = (deg * Math.PI) / 180;
+    return down ? { x: C.x + r * Math.sin(a), y: C.y + r * Math.cos(a) } : { x: C.x + r * Math.cos(a), y: C.y - r * Math.sin(a) };
+  };
+  const sector = (deg, r) => { const a = at(0, r); const b = at(deg, r); return `M${C.x} ${C.y}L${a.x} ${a.y}A${r} ${r} 0 0 0 ${b.x} ${b.y}Z`; };
+  const svg = s('svg', {
+    id, viewBox: down ? '0 0 136 128' : '0 0 136 134', class: 'protractor', role: 'slider', tabindex: '0',
+    'aria-label': p.label, 'aria-valuemin': p.min, 'aria-valuemax': p.max,
+  });
+  svg.append(s('path', { d: sector(90, R), class: 'p-body' }));
+  const fill = s('path', { class: 'p-fill' });
+  svg.append(fill);
+  for (let d = 0; d <= 90; d += 5) {
+    const major = d % 15 === 0;
+    const a = at(d, R - (major ? 13 : 7));
+    const b = at(d, R);
+    svg.append(s('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: major ? 'p-tick major' : 'p-tick' }));
+    if (major && d > 0 && d < 90) {
+      const t = at(d, R + 13);
+      const label = s('text', { x: t.x, y: t.y + 3.5, class: 'p-num' });
+      label.textContent = String(d);
+      svg.append(label);
+    }
+  }
+  const arm = s('line', { x1: C.x, y1: C.y, class: 'p-arm' });
+  const knob = s('circle', { r: 8, class: 'p-knob' });
+  svg.append(arm, s('circle', { cx: C.x, cy: C.y, r: 4, class: 'p-pin' }), knob);
+
+  const set = (v) => {
+    fill.setAttribute('d', sector(v, R - 1));
+    const end = at(v, R + 4);
+    arm.setAttribute('x2', end.x); arm.setAttribute('y2', end.y);
+    const k = at(v, R + 4);
+    knob.setAttribute('cx', k.x); knob.setAttribute('cy', k.y);
+    svg.setAttribute('aria-valuenow', v);
+    svg.setAttribute('aria-valuetext', fmtParam(p, v));
+  };
+  const clamp = (v) => Math.min(p.max, Math.max(p.min, Math.round(v / p.step) * p.step));
+  const fromPointer = (e) => {
+    const m = svg.getScreenCTM();
+    if (!m) return;
+    const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    const deg = (down ? Math.atan2(q.x - C.x, q.y - C.y) : Math.atan2(C.y - q.y, q.x - C.x)) * (180 / Math.PI);
+    onChange(clamp(deg));
+  };
+  svg.addEventListener('pointerdown', (e) => { svg.setPointerCapture(e.pointerId); svg.focus(); fromPointer(e); });
+  svg.addEventListener('pointermove', (e) => { if (svg.hasPointerCapture(e.pointerId)) fromPointer(e); });
+  svg.addEventListener('keydown', (e) => {
+    const cur = bench.inputs[p.key];
+    const next = { ArrowUp: cur + p.step, ArrowRight: cur + p.step, ArrowDown: cur - p.step, ArrowLeft: cur - p.step, PageUp: cur + 10, PageDown: cur - 10, Home: p.min, End: p.max }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    onChange(clamp(next));
+  });
+  set(value);
+  return { el: svg, set };
 }
 
 function applySet(set) {
@@ -210,6 +301,7 @@ function captionFor(run) {
 function setCaption(text) {
   $('caption').textContent = text;
   $('stage').setAttribute('aria-label', text);
+  $('stage3d').setAttribute('aria-label', text);
 }
 
 // ---------- running an experiment ----------
@@ -235,7 +327,7 @@ function runExperiment(e) {
   renderRuns();
   say('runMessage', prediction == null ? 'Run logged. What do you notice?' : `Run logged. Your guess was ${offText(err)}. Now explain why in the notebook.`);
   rest = { current: run };
-  reveal(stage);
+  reveal(document.querySelector('.stage-frame'));
   animate(run);
 }
 
@@ -273,32 +365,64 @@ let H = 0;
 let anim = null;
 let rest = { current: null };
 
+// The 3D view loads on demand; the 2D canvas is the "Diagram" view and the fallback when WebGL is missing.
+const canvas3d = $('stage3d');
+let view = '2d';
+let stage3d = null;
+const BOUNCE_SECONDS = 0.9; // matches scene3d.js: the 3D ball bounces after landing
+
+async function init3D() {
+  try {
+    const m = await import('./scene3d.js');
+    stage3d = m.createStage3D(canvas3d);
+    $('viewToggle').hidden = false;
+    setView('3d');
+  } catch (err) {
+    console.warn('3D view unavailable, showing the diagram instead.', err);
+  }
+}
+
+function setView(v) {
+  view = v;
+  canvas.hidden = v === '3d';
+  canvas3d.hidden = v !== '3d';
+  $('dragHint').hidden = v !== '3d';
+  $('view3d').setAttribute('aria-pressed', String(v === '3d'));
+  $('view2d').setAttribute('aria-pressed', String(v !== '3d'));
+  resize();
+}
+
 function resize() {
-  const r = canvas.getBoundingClientRect();
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.max(1, Math.round(r.width * dpr));
-  canvas.height = Math.max(1, Math.round(r.height * dpr));
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const r = (view === '3d' ? canvas3d : canvas).getBoundingClientRect();
   W = r.width;
   H = r.height;
+  if (view === '3d') {
+    stage3d.resize(W, H);
+  } else {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.round(W * dpr));
+    canvas.height = Math.max(1, Math.round(H * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
   if (!anim) drawRest();
 }
 
 function frame(current, t) {
   if (!concept || W === 0) return;
-  ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = C.page;
-  ctx.fillRect(0, 0, W, H);
   const f = {
     inputs: bench.inputs, runs: bench.runs, current, t,
     prediction: current ? current.prediction : (Number.isFinite(readPrediction()) ? readPrediction() : null),
   };
+  if (view === '3d') return stage3d.draw(concept.id, f);
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = C.page;
+  ctx.fillRect(0, 0, W, H);
   ({ projectile: drawProjectile, pendulum: drawPendulum, circuit: drawCircuit })[concept.id](f);
 }
 const drawRest = () => frame(rest.current, Infinity);
 
 function animDuration(run) {
-  if (concept.id === 'projectile') return Math.min(3, Math.max(1.2, run.outputs.flightTime));
+  if (concept.id === 'projectile') return Math.min(3, Math.max(1.2, run.outputs.flightTime)) + (view === '3d' ? BOUNCE_SECONDS : 0);
   if (concept.id === 'pendulum') return Math.min(8, 2.2 * run.outputs.period);
   return 5;
 }
@@ -655,7 +779,7 @@ async function explain(e) {
       track(concept.id, (p) => ({ ...p, verdict: (VERDICT_RANK[bench.feedback.verdict] > (VERDICT_RANK[p.verdict] ?? 0)) ? bench.feedback.verdict : p.verdict }));
     }
     renderFeedback();
-    reveal(feedback);
+    reveal($('feedback'));
   } catch (err) {
     renderError('feedback', err.message);
   } finally {
@@ -841,7 +965,12 @@ $('resetProgress').addEventListener('click', (e) => {
   renderLibrary();
 });
 window.addEventListener('hashchange', loadFromHash);
-new ResizeObserver(resize).observe(canvas);
+const sizes = new ResizeObserver(resize);
+sizes.observe(canvas);
+sizes.observe(canvas3d);
+$('view3d').addEventListener('click', () => setView('3d'));
+$('view2d').addEventListener('click', () => setView('2d'));
+init3D();
 document.fonts?.ready.then(() => { if (!anim) drawRest(); });
 
 if (!loadFromHash()) selectConcept(CONCEPTS[0].id);

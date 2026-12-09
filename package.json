@@ -1,4 +1,4 @@
-{
+﻿{
   "name": "labloop",
   "version": "1.0.0",
   "description": "LabLoop: a physics lab where students predict, run an experiment, and explain the result, with an AI lab partner on Cloudflare Workers AI.",
@@ -11,10 +11,12 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "test": "node --test",
-    "eval": "node scripts/eval.js"
+    "eval": "node scripts/eval.js",
+    "build:three": "esbuild scripts/three-entry.js --bundle --format=esm --minify --legal-comments=none --outfile=public/vendor/three.js"
   },
   "license": "MIT",
   "devDependencies": {
+    "three": "0.187.0",
     "wrangler": "4.172.1"
   }
 }

@@ -102,9 +102,24 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .meta { margin-top: .35rem; color: var(--graphite); font-size: .9rem; }
 
 .stage { margin: 0; }
-#stage {
-  display: block; width: 100%; aspect-ratio: 16 / 9; min-height: 260px;
+.stage-frame { position: relative; }
+#stage, #stage3d {
+  display: block; width: 100%; aspect-ratio: 16 / 9; min-height: 280px;
   border: 2px solid var(--ink); border-radius: var(--r-md); background: var(--page);
+}
+#stage3d { cursor: grab; }
+#stage3d:active { cursor: grabbing; }
+.view-toggle {
+  position: absolute; top: .6rem; right: .6rem; display: flex; padding: 3px; gap: 2px;
+  background: var(--page); border: 1.5px solid var(--ink); border-radius: 999px;
+}
+.view-toggle button {
+  border: 0; background: transparent; padding: .3rem .8rem; border-radius: 999px; font-weight: 600; font-size: .85rem; cursor: pointer; min-height: 32px;
+}
+.view-toggle button[aria-pressed="true"] { background: var(--ink); color: var(--page); }
+.drag-hint {
+  position: absolute; left: .75rem; top: .7rem; font-family: var(--hand); font-size: 1rem; color: var(--graphite);
+  background: rgba(251, 252, 247, .8); padding: 0 .5rem; border-radius: 6px; pointer-events: none;
 }
 .caption { margin-top: .5rem; font-family: var(--hand); font-size: 1.15rem; color: var(--ink-2); min-height: 1.6em; }
 
@@ -119,15 +134,68 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .params { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem 1.75rem; }
 .param label, .param legend { display: flex; justify-content: space-between; gap: .5rem; font-weight: 700; }
 .param output { font-variant-numeric: tabular-nums; font-weight: 400; }
-.param input[type="range"] { width: 100%; margin: .5rem 0 0; accent-color: var(--ink); min-height: 32px; }
 .param fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-.param legend { padding: 0; margin-bottom: .4rem; }
+.param legend { padding: 0; margin-bottom: .4rem; width: 100%; }
+
+/* sliders: an ink track that fills up to the value (--fill is set from JS) */
+.param input[type="range"] {
+  -webkit-appearance: none; appearance: none; width: 100%; margin: .6rem 0 0; height: 36px; background: transparent; cursor: pointer;
+  --track: linear-gradient(to right, var(--ink) var(--fill, 50%), #dfe5d6 var(--fill, 50%));
+}
+.param input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: var(--track); }
+.param input[type="range"]::-moz-range-track { height: 8px; border-radius: 999px; background: var(--track); }
+.param input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 22px; height: 22px; margin-top: -7px; border-radius: 50%;
+  background: var(--page); border: 3px solid var(--ink); box-shadow: 0 2px 0 rgba(27, 46, 85, .25);
+}
+.param input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--page); border: 3px solid var(--ink); }
+.param input[type="range"]:focus-visible { outline: none; box-shadow: none; }
+.param input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--marker); }
+.param input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--marker); }
+
+/* launch speed: a rocket rides the slider, its exhaust is the filled track */
+.param input.rocket { --track: linear-gradient(to right, #f2d65a, #f2a33a var(--fill, 50%), #dfe5d6 var(--fill, 50%)); height: 44px; }
+.param input.rocket::-webkit-slider-thumb {
+  width: 48px; height: 32px; margin-top: -12px; border: 0; border-radius: 0; box-shadow: none;
+  background: url("/icons/rocket.svg") center / contain no-repeat;
+}
+.param input.rocket::-moz-range-thumb { width: 48px; height: 32px; border: 0; border-radius: 0; background: url("/icons/rocket.svg") center / contain no-repeat; }
+.param input.rocket:focus-visible::-webkit-slider-thumb { box-shadow: none; filter: drop-shadow(0 0 4px var(--marker)) drop-shadow(0 0 2px var(--ink)); }
+
+/* choice chips; with icons they become small picture cards */
 .chips { display: flex; flex-wrap: wrap; gap: .4rem; }
 .chips label { font-weight: 400; display: inline-flex; }
 .chips input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.chips span { padding: .35rem .7rem; border: 1px solid var(--ink); border-radius: 999px; cursor: pointer; min-height: 36px; display: inline-flex; align-items: center; }
+.chips span {
+  padding: .35rem .8rem; border: 1.5px solid var(--ink); border-radius: 999px; cursor: pointer; min-height: 36px;
+  display: inline-flex; align-items: center; gap: .4rem; background: var(--page);
+}
+.chips span b { font-weight: 600; }
+.chips span small { color: var(--graphite); font-size: .78rem; }
 .chips input:checked + span { background: var(--ink); color: var(--page); }
+.chips input:checked + span small { color: #c9d3e6; }
 .chips input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 6px var(--marker); }
+.chips.with-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: .5rem; }
+.chips.with-icons label { display: block; }
+.chips.with-icons span {
+  flex-direction: column; justify-content: center; gap: .15rem; border-radius: var(--r-md); padding: .55rem .4rem; width: 100%; text-align: center;
+}
+.chips.with-icons img { width: 34px; height: 34px; transition: transform .2s ease; }
+.chips.with-icons input:checked + span { box-shadow: 3px 3px 0 var(--marker); }
+.chips.with-icons input:checked + span img { transform: scale(1.12) rotate(-8deg); }
+
+/* the protractor */
+.param-protractor { display: grid; grid-template-rows: auto 1fr; }
+.protractor { width: 100%; max-width: 210px; height: auto; margin-top: .4rem; touch-action: none; cursor: pointer; overflow: visible; }
+.protractor:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; box-shadow: none; border-radius: 6px; }
+.p-body { fill: #f6f8f1; stroke: var(--ink); stroke-width: 1.5; }
+.p-fill { fill: rgba(242, 214, 90, .55); }
+.p-tick { stroke: var(--ink); stroke-width: 1; }
+.p-tick.major { stroke-width: 1.8; }
+.p-num { font: 600 9px var(--body); fill: var(--graphite); text-anchor: middle; }
+.p-arm { stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; }
+.p-pin { fill: var(--ink); }
+.p-knob { fill: var(--red); stroke: var(--page); stroke-width: 2.5; cursor: grab; }
 
 .step-tag {
   flex: none; width: 1.9rem; height: 1.9rem; border-radius: 50%;
@@ -251,3 +319,6 @@ dialog h2 { font-size: 1.5rem; margin-bottom: .5rem; padding-right: 4rem; }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+/* the bench takes focus after choosing an experiment (for screen readers); no ring needed */
+#bench:focus, #bench:focus-visible { outline: none; box-shadow: none; }
