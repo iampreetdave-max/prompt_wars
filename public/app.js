@@ -235,7 +235,15 @@ function runExperiment(e) {
   renderRuns();
   say('runMessage', prediction == null ? 'Run logged. What do you notice?' : `Run logged. Your guess was ${offText(err)}. Now explain why in the notebook.`);
   rest = { current: run };
+  reveal(stage);
   animate(run);
+}
+
+/** Bring a result into view, gently, if it is not already visible. */
+function reveal(el) {
+  const r = el.getBoundingClientRect();
+  if (r.top >= 0 && r.bottom <= window.innerHeight) return;
+  el.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'center' });
 }
 
 function renderRuns() {
@@ -326,7 +334,7 @@ function text(str, x, y, { font = `400 13px ${FONT}`, color = C.ink, align = 'le
   const left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
   ctx.fillText(str, Math.max(4, Math.min(W - w - 4, left)), y);
 }
-const pencil = () => { ctx.strokeStyle = C.graphite; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); };
+const pencil = () => { ctx.strokeStyle = C.graphite; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]); };
 const ink = (w = 2.5) => { ctx.strokeStyle = C.ink; ctx.lineWidth = w; ctx.setLineDash([]); };
 
 /** Graph paper: minor squares every `step` px, a darker line every 5. Origin sets where lines align. */
@@ -647,6 +655,7 @@ async function explain(e) {
       track(concept.id, (p) => ({ ...p, verdict: (VERDICT_RANK[bench.feedback.verdict] > (VERDICT_RANK[p.verdict] ?? 0)) ? bench.feedback.verdict : p.verdict }));
     }
     renderFeedback();
+    reveal(feedback);
   } catch (err) {
     renderError('feedback', err.message);
   } finally {

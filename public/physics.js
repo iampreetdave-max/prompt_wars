@@ -344,7 +344,7 @@ const text = cleanText;
 export function cleanActivity(concept, raw) {
   if (!raw || typeof raw !== 'object') return null;
   const steps = (Array.isArray(raw.steps) ? raw.steps : []).slice(0, 6).flatMap((s) => {
-    const t = text(s?.text, 240);
+    const t = text(s?.text, 400);
     if (!t) return [];
     if (s.set === undefined || s.set === null || (typeof s.set === 'object' && Object.keys(s.set).length === 0)) return [{ text: t }];
     const set = cleanSet(concept, s.set);

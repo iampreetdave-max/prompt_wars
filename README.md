@@ -6,6 +6,10 @@
 
 LabLoop is a virtual physics lab built around one habit: **predict, run, explain**. A student guesses the result before running an experiment, watches their pencil guess get overwritten in ink by the real result, then explains why in their own words. An AI lab partner (Google's Gemma 4 on Cloudflare Workers AI) reads that explanation next to the actual run data and answers like a good lab partner would. It says what was right, points at the number to look at again, asks one question, and suggests the next fair test. It never just hands over the answer.
 
+| Predict, then run | Explain, get feedback | Teacher mode |
+| --- | --- | --- |
+| ![The 60° run in ink over the faded 30° run, with the student's pencil guess at 60 m](docs/experiment.jpg) | ![AI feedback: Not there yet, what you got right, look again, think about](docs/feedback.jpg) | ![A generated activity on planet gravity with self-checked questions](docs/teacher-mode.jpg) |
+
 ## What a student can do
 
 | Challenge requirement | In LabLoop |

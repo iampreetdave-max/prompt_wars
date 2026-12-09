@@ -158,7 +158,7 @@ ${hintLevel ? `\n<hint_level>${hintLevel}</hint_level>\n` : ''}${question ? `\n<
 const ACTIVITY_TASK = `Task: design a 10-minute guided experiment for a teacher, using only this simulator.
 
 Rules:
-- 3 to 5 steps. Each step says what to set, asks the student to predict before running, and says what to observe.
+- 3 to 5 steps. Each step says what to set, asks the student to predict before running, and says what to observe, in at most 40 words.
 - After the first step, change one input per step, so every comparison is a fair test.
 - "set" may use only the inputs in <simulator>, inside their range and on their step.
 - Never reveal the conclusion of the goal in a step.
